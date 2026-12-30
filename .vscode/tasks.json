@@ -37,6 +37,15 @@
       "command": "${userHome}/.platformio/penv/bin/pio run -d cycle_pov_sword -t fuses",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+    },
+    {
+      // New chip in one go: fuses first (8 MHz, EESAVE), then the sketch.
+      // && stops before the upload if the fuse write fails.
+      "label": "uploadSword: set fuses + upload",
+      "type": "shell",
+      "command": "${userHome}/.platformio/penv/bin/pio run -d cycle_pov_sword -t fuses && ${userHome}/.platformio/penv/bin/pio run -d cycle_pov_sword -t upload",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
     }
   ]
 }

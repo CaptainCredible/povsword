@@ -5,5 +5,8 @@
   "folders": [
     { "name": "povsword", "path": "." },
     { "name": "firmware (cycle_pov_sword)", "path": "cycle_pov_sword" }
-  ]
+  ],
+  "settings": {
+    "liveServer.settings.multiRootWorkspaceName": "povsword"
+  }
 }

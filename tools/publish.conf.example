@@ -3,6 +3,7 @@
 # key if SFTP_KEY=yes.
 #
 # The SFTP details are in the one.com control panel, under SSH & SFTP.
+# The web root over SFTP is webroots/www (no leading slash).
 
 SFTP_HOST=ssh.captaincredible.com
 SFTP_USER=captaincredible.com

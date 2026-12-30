@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-nb="Slik leser sverdet blink · Lasersword editor">How the sword reads blinks · Lasersword editor</title>
+<script src="lang.js"></script>
+<!-- Simplified version of how-it-works.html, based on a page made with teachers. -->
+<style>
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/jost.woff2) format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #0b0707; --panel: #160d0d; --text: #f5e6e6; --muted: #a07f7f; --line: #3a1a1a;
+  --accent: #e0242c; --board: #050303; --btn: #211212; --led-on: #ff2b2b; --led-off: #261616;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 Futura, "Futura PT", "Jost", system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 2.2rem; line-height: 1.1; margin: 6px 0; }
+h2 { font-size: 1.35rem; line-height: 1.2; margin: 48px 0 8px; }
+p { margin: 8px 0; }
+a { color: #ff5a60; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.muted { color: var(--muted); font-size: 0.95rem; }
+.back { font-size: 0.95rem; }
+.top { display: flex; justify-content: space-between; gap: 16px; }
+:root[lang="nb"] [lang="en"], :root[lang="en"] [lang="nb"] { display: none !important; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 14px 0 6px; }
+.panel > :first-child { margin-top: 0; } .panel > :last-child { margin-bottom: 0; }
+button, .btn {
+  display: inline-block; font: inherit; font-size: 0.95rem; min-height: 44px; color: var(--text); background: var(--btn);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; cursor: pointer; text-decoration: none;
+}
+button:hover, .btn:hover { background: #2e1919; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.out { font-size: 1.1rem; font-weight: 600; min-height: 1.6em; }
+label { display: block; }
+input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
+
+/* Screen strips: --u beats per symbol, the first one white. */
+.pulses { display: flex; margin: 0 0 12px; }
+.pulses > span { flex: var(--u) 1 0; text-align: center; font-size: 0.9rem; font-weight: 700; }
+.pulses i, #code i { display: block; height: 34px; background: linear-gradient(90deg, #fff calc(100% / var(--u)), #000 0); }
+.pulses i { border-block: 1px solid #5a2a2a; } #code i { border: 1px solid #5a2a2a; }
+.pulses b { display: block; margin: 4px 2px 0; border-radius: 5px; background: var(--btn); line-height: 28px; height: 28px; }
+.pulses b:empty { background: none; }
+.pulses [data-b="1"] b { background: var(--accent); color: #fff; }
+
+/* LEDs look like the editor's. */
+.leds { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2px, 0.8vw, 8px); }
+.led { aspect-ratio: 1; width: 100%; max-width: 40px; min-height: 0; margin: auto; border-radius: 50%; background: var(--led-off); border: 0; padding: 0; display: block; }
+#blade .led:not(.on) { background: #4a2525; }
+button.led:hover { background: #3a1f1f; }
+.led.on, button.led.on:hover { background: radial-gradient(circle at 40% 35%, #fff2f2 0%, #ff9090 22%, var(--led-on) 55%); box-shadow: 0 0 10px 2px rgba(255, 43, 43, 0.6); }
+.led.next { outline: 2px solid var(--text); outline-offset: 2px; }
+
+#key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 24px; margin: 12px 0; }
+#key > div { display: grid; grid-template-columns: 96px 32px minmax(0, 1fr); gap: 14px; align-items: center; line-height: 1.35; }
+#key .pulses, #key .led { margin: 0; }
+#track { position: relative; margin-top: 26px; } #track .pulses { margin: 0; }
+#mark { position: absolute; top: -6px; left: 0; width: 4px; height: 46px; margin-left: -2px; background: var(--accent); border-radius: 2px; pointer-events: none; }
+#mark::before { content: ""; position: absolute; left: -6px; top: -8px; border: 8px solid transparent; border-top: 11px solid var(--accent); border-bottom: 0; }
+#hp > span { opacity: 0.45; } #hp > span.done, #hp > span.now { opacity: 1; }
+#hp > span:not(.done) b { background: var(--btn); color: transparent; }
+#send { display: flex; gap: 16px; align-items: center; margin-top: 14px; }
+#sq { width: 72px; height: 72px; background: #000; border: 1px solid var(--line); border-radius: 6px; } #sq.on { background: #fff; }
+#sword { display: flex; align-items: center; margin: 22px 0 14px; }
+#blade { flex: 1; background: #2a1717; border: 1px solid #6b3a3a; border-radius: 40px 0 0 40px; padding: 10px 8px 10px 16px; }
+#guard { width: 12px; height: 76px; background: #6b3a3a; border-radius: 3px; }
+#hilt { width: clamp(44px, 13vw, 110px); height: 26px; background: #6b3a3a; border-radius: 0 6px 6px 0; }
+
+#qp button { width: calc(100% - 4px); margin-top: 4px; padding: 0; font-weight: 700; font-size: 1.05rem; }
+#qp .ok button { background: var(--accent); border-color: var(--accent); color: #fff; }
+#qp .no button { border: 2px dashed var(--text); }
+#code { display: grid; gap: 14px; position: relative; padding-top: 42px; }
+#beats { position: absolute; top: 12px; bottom: 12px; right: 14px; left: calc(14px + (100% - 42px) / 3.2 + 14px); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); pointer-events: none; }
+#beats span { border-right: 2px dashed var(--accent); margin-right: -1px; text-align: center; font-weight: 700; line-height: 1.3; }
+#code div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; align-items: center; }
+#code i { width: calc(var(--u) / 6 * 100%); }
+#code b { display: block; line-height: 1.2; } #code small { font-size: 0.88rem; color: var(--muted); line-height: 1.3; display: block; }
+.bits { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; margin: 14px 0; }
+.bits button { height: 46px; padding: 0; font-weight: 700; font-size: 1.05rem; }
+.bits .one { background: var(--accent); color: #fff; } .bits .bad { outline: 3px dashed #fff; outline-offset: -3px; }
+.bits > :last-child { border-bottom: 5px solid var(--text); }
+#steps, #hist { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 6px; }
+#steps { counter-reset: s; }
+#steps li { counter-increment: s; display: grid; grid-template-columns: 36px minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+#steps li::before { content: counter(s); grid-row: 1 / 3; font-size: 1.6rem; font-weight: 700; line-height: 1.1; color: var(--accent); }
+#steps li.x { border-color: var(--accent); }
+#steps span { color: var(--muted); }
+.bar { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 4.5em; gap: 12px; align-items: center; margin-top: 8px; }
+.bar i { display: block; height: 22px; background: var(--accent); border-radius: 3px; }
+#hist { gap: 16px; }
+#hist li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 20px; }
+#hist li > b { font-size: 1.25rem; line-height: 1.25; color: var(--accent); }
+@media (max-width: 560px) { #hist li { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <p class="back top"><a href="index.html" data-nb="← Tilbake til editoren">← Back to the editor</a> <a data-lang-switch href="?lang=nb">Norsk</a></p>
+  <h1 data-nb="Hvordan kan en skjerm sende en tegning til et sverd?">How can a screen send a drawing to a sword?</h1>
+  <p><a class="btn" href="how-it-works.html" data-nb="Fullstendig versjon">Full version</a></p>
+  <p lang="en">The lightsword has 12 lights in a row. When you swing it, the lights draw a picture in the air. But first the picture has to get into the sword, with no cable and no Bluetooth. The solution is a square on the screen that <b>blinks</b>, and a sword that <b>times</b> the blinks. A light sensor on the sword sees whether the square is white or black.</p>
+  <p lang="nb">Lyssverdet har 12 lys på rad. Når du svinger det, tegner lysene et bilde i lufta. Men først må bildet inn i sverdet, helt uten kabel og Bluetooth. Løsningen er en firkant på skjermen som <b>blinker</b>, og et sverd som <b>tar tiden</b> mellom blinkene. En lyssensor på sverdet ser om firkanten er hvit eller svart.</p>
+  <p data-nb="Hvert lys får sitt eget blink. Pausen etter blinket forteller om lyset skal være av eller på:">Each light gets its own blink. The pause after the blink tells whether the light should be off or on:</p>
+  <div id="key">
+    <div><div class="pulses" style="width:64px"><span style="--u:2" data-b="0"><i></i><b>0</b></span></div><span class="led"></span><span data-nb="<b>Kort pause = 0</b><br>Lyset er av"><b>Short pause = 0</b><br>The light is off</span></div>
+    <div><div class="pulses" style="width:96px"><span style="--u:3" data-b="1"><i></i><b>1</b></span></div><span class="led on"></span><span data-nb="<b>Lang pause = 1</b><br>Lyset er på"><b>Long pause = 1</b><br>The light is on</span></div>
+  </div>
+
+  <div class="panel">
+    <p id="pl" data-nb="Velg hvilke lys som skal være på">Choose which lights should be on</p>
+    <div class="leds" id="pick" role="group" aria-labelledby="pl"></div>
+    <div id="track"><div class="pulses" id="hp"></div><div id="mark" hidden></div></div>
+    <div id="send"><div id="sq" role="img" aria-label="The blinking square" data-nb-aria-label="Firkanten som blinker"></div><button class="primary" type="button" id="go" data-nb="Send til sverdet">Send to the sword</button></div>
+    <div id="sword"><div id="blade"><div class="leds" id="got" aria-hidden="true"></div></div><div id="guard"></div><div id="hilt"></div></div>
+    <p class="out" id="st" role="status"></p>
+  </div>
+  <p class="muted" lang="en">A simplified drawing in slow motion. You're sending one column of the picture, which is what the 12 lights show at one moment. The real blinks are 2.5 to 7.5 times as fast.</p>
+  <p class="muted" lang="nb">Forenklet tegning i sakte film. Du sender én kolonne av bildet, altså det de 12 lysene viser i ett øyeblikk. De ekte blinkene går fra 2,5 til 7,5 ganger så fort.</p>
+
+  <h2 data-nb="Din tur til å være sverdet">Your turn to be the sword</h2>
+  <div class="panel">
+    <p data-nb="Trykk på rutene til du har riktig tall under hvert blink.">Press the boxes until you have the right number under each blink.</p>
+    <div class="pulses" id="qp"></div>
+    <div class="row"><button class="primary" type="button" id="qc" data-nb="Sjekk svaret">Check the answer</button><button type="button" id="qn" data-nb="Ny oppgave">New puzzle</button></div>
+    <p class="out" id="qs" role="status"></p>
+  </div>
+
+  <h2 data-nb="Koden: korte og lange pauser">The code: short and long pauses</h2>
+  <p lang="en">Morse code uses short and long signals. The sword uses something similar, but here all the blinks are the same length. What matters is <b>the time from the start of one blink to the start of the next</b>.</p>
+  <p lang="nb">Morsekode bruker korte og lange signaler. Sverdet bruker noe lignende, men her er alle blinkene like lange. Det er <b>tiden fra ett blink starter til det neste starter</b> som betyr noe.</p>
+  <p lang="en">We measure the time in “beats”. One beat is as long as the square stays white. The sword counts the blink itself too: <b>1 beat of blink + 1 beat of pause = 2 beats</b>. The dashed lines show where each beat ends.</p>
+  <p lang="nb">Vi måler tiden i «takter». Én takt er så lenge firkanten er hvit. Sverdet teller med selve blinket: <b>1 takt blink + 1 takt pause = 2 takter</b>. De stiplede linjene viser hvor hver takt slutter.</p>
+  <div class="panel" id="code">
+    <span id="beats" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></span>
+    <div><span data-nb="<b>2 takter = 0</b><small>lyset skal være av</small>"><b>2 beats = 0</b><small>the light should be off</small></span><i style="--u:2"></i></div>
+    <div><span data-nb="<b>3 takter = 1</b><small>lyset skal være på</small>"><b>3 beats = 1</b><small>the light should be on</small></span><i style="--u:3"></i></div>
+    <div><span data-nb="<b>4 takter = ny rad</b><small>«nå kommer 12 nye»</small>"><b>4 beats = new row</b><small>“here come 12 more”</small></span><i style="--u:4"></i></div>
+    <div><span data-nb="<b>6 takter = start / slutt</b><small>«her begynner det», «nå er jeg ferdig»</small>"><b>6 beats = start / end</b><small>“it starts here”, “now I'm done”</small></span><i style="--u:6"></i></div>
+  </div>
+  <p lang="en">A 0 or 1 like this is called a <b>bit</b>. Twelve bits are enough to say off or on for twelve lights.</p>
+  <p lang="nb">En sånn 0 eller 1 kalles en <b>bit</b>. Tolv bit er nok til å si av eller på for tolv lys.</p>
+
+  <h2 data-nb="«Hei, jeg vil sende noe!»">“Hi, I want to send something!”</h2>
+  <p lang="en">A sword being swung around sees lamps and windows all the time. How does it know that someone is really trying to send? It waits for something that almost never happens by chance: perfectly even blinks, one every half second.</p>
+  <p lang="nb">Et sverd som svinges rundt, ser lamper og vinduer hele tiden. Hvordan vet det at noen faktisk prøver å sende? Det venter på noe som nesten aldri skjer tilfeldig: helt jevne blink, ett hvert halve sekund.</p>
+  <p lang="en">The screen sends 10 blinks like that. When the sword has measured <b>three equal gaps in a row</b>, it understands that someone wants to send. It stops showing its picture and lights up a bar of light. This is called a <b>handshake</b>.</p>
+  <p lang="nb">Skjermen sender 10 slike blink. Når sverdet har målt <b>tre like mellomrom på rad</b>, skjønner det at noen vil sende. Det slutter å vise bildet sitt og tenner en lysstolpe. Dette kalles et <b>håndtrykk</b>.</p>
+  <div class="panel">
+    <div class="pulses" id="hs"></div>
+    <p class="muted" data-nb="Mellomrom 1, 2 og 3 er like, så sverdet er med. En dobbelt så lang pause til slutt betyr: «Gjør deg klar!»">Gaps 1, 2 and 3 are equal, so the sword is in. A pause twice as long at the end means: “Get ready!”</p>
+    <p data-nb="<b>Dette ligner på nuller, men er mye saktere.</b> Sverdet leser det ikke som tall ennå."><b>This looks like zeros, but it's much slower.</b> The sword doesn't read it as numbers yet.</p>
+  </div>
+
+  <h2 data-nb="«Så fort snakker jeg»">“This is how fast I talk”</h2>
+  <p lang="en">Before a band starts playing, the drummer counts in: “one, two, three, four”. Then everyone knows how fast to go. The sword needs the same thing, because you can choose the speed yourself in the editor.</p>
+  <p lang="nb">Før et band begynner å spille, teller trommisen inn: «én, to, tre, fire». Da vet alle hvor fort det skal gå. Sverdet trenger det samme, for du kan velge farten selv i editoren.</p>
+  <p lang="en">The screen always sends the same pattern first: 0 1 0 1 0 1 0 1. The sword knows that it's <b>20 beats</b> long (four of 2 and four of 3). It times the whole thing and divides by 20.</p>
+  <p lang="nb">Skjermen sender alltid det samme mønsteret først: 0 1 0 1 0 1 0 1. Sverdet vet at det er <b>20 takter</b> langt (fire på 2 og fire på 3). Det tar tiden på alt sammen og deler på 20.</p>
+  <div class="panel">
+    <div class="pulses" id="tr"></div>
+    <label for="fart" data-nb="Bilder på skjermen per takt">Screen frames per beat</label><input type="range" id="fart" min="2" max="6" value="6">
+    <p class="out" id="ft"></p>
+    <p class="muted" data-nb="Gjelder en skjerm som viser 60 bilder i sekundet. ms = millisekunder, tusendels sekunder.">For a screen that shows 60 frames a second. ms = milliseconds, thousandths of a second.</p>
+  </div>
+  <p lang="en">That's clever, because neither the screen nor the sword's clock has to be completely accurate. They're measuring with the same ruler. The sword can also cope with a blink being off by almost half a beat: it just picks the length that's closest.</p>
+  <p lang="nb">Smart, fordi verken skjermen eller klokka i sverdet trenger å være helt nøyaktig. De måler jo med samme linjal. Sverdet tåler også at et blink bommer med nesten en halv takt: det velger bare den lengden som er nærmest.</p>
+
+  <h2 data-nb="«Ble det riktig?»">“Did I get that right?”</h2>
+  <p lang="en">After each group of 12 bits, the screen sends one extra, a <b>parity bit</b>. It's chosen so that the number of 1s is always <b>odd</b>. If the sword counts an even number, it has read something wrong, and then it stops.</p>
+  <p lang="nb">Etter hver gruppe på 12 bit sender skjermen én ekstra, en <b>paritetsbit</b>. Den velges slik at antallet 1-ere alltid blir et <b>oddetall</b>. Teller sverdet et partall, har det lest feil, og da stopper det.</p>
+  <div class="panel">
+    <p data-nb="<b>Lag en feil.</b> Trykk på en bit for å ødelegge den. Den med hvit strek under er paritetsbiten."><b>Make a mistake.</b> Press a bit to break it. The one with a white line under it is the parity bit.</p>
+    <div class="bits" id="par"></div>
+    <p class="out" id="ps" role="status"></p>
+    <button type="button" id="pr" data-nb="Rett opp alt">Fix everything</button>
+  </div>
+
+  <h2 data-nb="«Ja, mottatt!»">“Yes, got it!”</h2>
+  <p lang="en">When the whole picture has arrived correctly, the sword answers by <b>blinking three times with all its lights</b>.</p>
+  <p lang="nb">Når hele bildet har kommet riktig fram, svarer sverdet ved å <b>blinke tre ganger med alle lysene</b>.</p>
+  <div class="panel"><div class="leds" id="ja" role="img" aria-label="All 12 lights on the sword are lit" data-nb-aria-label="Alle de 12 lysene på sverdet lyser"></div></div>
+
+  <h2 data-nb="Hele sendingen fra start til slutt">The whole transfer from start to finish</h2>
+  <ol id="steps">
+    <li><b data-nb="«Hei, jeg vil sende noe!»">“Hi, I want to send something!”</b><span data-nb="Håndtrykk: 10 rolige blink og en lang pause">Handshake: 10 calm blinks and a long pause</span></li>
+    <li><b data-nb="«Så fort snakker jeg»">“This is how fast I talk”</b><span data-nb="Takt: 0 1 0 1 0 1 0 1">Beat: 0 1 0 1 0 1 0 1</span></li>
+    <li><b data-nb="«Nå begynner det»">“Here it starts”</b><span data-nb="Startmerke: 6 takter">Start marker: 6 beats</span></li>
+    <li class="x"><b data-nb="«Her er tegningen»">“Here's the drawing”</b><span data-nb="Ny rad, 12 bit og paritetsbit, om og om igjen">New row, 12 bits and a parity bit, over and over</span></li>
+    <li><b data-nb="«Nå er jeg ferdig»">“Now I'm done”</b><span data-nb="Sluttmerke: 6 takter, så blir det mørkt">End marker: 6 beats, then it goes dark</span></li>
+    <li><b data-nb="«Ja, mottatt!»">“Yes, got it!”</b><span data-nb="Sverdet blinker tre ganger">The sword blinks three times</span></li>
+  </ol>
+  <p lang="en">Small pictures, up to 12 columns, are sent row by row. Wider pictures are sent column by column. Then there are two start markers, and the sword is first told how many columns to wait for.</p>
+  <p lang="nb">Små bilder, opptil 12 kolonner, sendes rad for rad. Bredere bilder sendes kolonne for kolonne. Da kommer det to startmerker, og sverdet får først vite hvor mange kolonner det skal vente på.</p>
+  <p><b data-nb="Så lang tid tar det omtrent:">This is roughly how long it takes:</b></p>
+  <div class="panel" id="tid"></div>
+  <p lang="en">Why not always choose the fastest? Because the screen needs time to turn properly white and properly black every time. If it's slow, the blinks run together.</p>
+  <p lang="nb">Hvorfor ikke alltid velge raskest? Fordi skjermen må rekke å bli skikkelig hvit og skikkelig svart hver gang. Er den treg, flyter blinkene sammen.</p>
+
+  <!-- tools/gen_how_it_works.py copies the part between the two history comments
+       into how-it-works.html: run it after editing here. -->
+  <!-- history -->
+  <h2 data-nb="Sverdet snakker som internett">The sword talks like the internet</h2>
+  <p lang="en">Almost all data communication solves the same problems as the sword: Who wants to send? How fast? Where does the message begin? Did it arrive correctly? The ideas are old, and many of them are older than the computer.</p>
+  <p lang="nb">Nesten all datakommunikasjon løser de samme problemene som sverdet: Hvem vil sende? Hvor fort går det? Hvor begynner beskjeden? Kom den riktig fram? Ideene er gamle, og mange av dem er eldre enn datamaskinen.</p>
+  <ol id="hist">
+    <li lang="en"><b>1794</b><span><b>Optical telegraph.</b> In France there were rows of towers with moving arms. Each position meant something, and the message was passed on from tower to tower. That was communication by sight too, with no wires.</span></li>
+    <li lang="nb"><b>1794</b><span><b>Optisk telegraf.</b> I Frankrike sto det tårn med bevegelige armer på rekke og rad. Hver stilling betydde noe, og beskjeden ble sendt videre fra tårn til tårn. Også det var kommunikasjon med synet, uten ledning.</span></li>
+    <li lang="en"><b>1844</b><span><b>Morse.</b> Samuel Morse sent a famous message by telegraph from Washington to Baltimore. Short and long signals became letters.</span></li>
+    <li lang="nb"><b>1844</b><span><b>Morse.</b> Samuel Morse sendte en berømt beskjed med telegraf fra Washington til Baltimore. Korte og lange signaler ble til bokstaver.</span></li>
+    <li lang="en"><b>1970s</b><span><b>Ethernet and fibre.</b> Computers in a network begin with a fixed 1 0 1 0 pattern to find the beat, before a start marker and the data itself. In fibre cables, blinks of light carry the data.</span></li>
+    <li lang="nb"><b>1970-tallet</b><span><b>Ethernet og fiber.</b> Datamaskiner i nettverk begynner med et fast 1 0 1 0-mønster for å finne takten, før et startmerke og selve dataene. I fiberkabler er det lysblink som bærer dataene.</span></li>
+    <li lang="en"><b>1980s</b><span><b>The remote control.</b> Many TV remotes blink with invisible, infrared light. A common code uses blinks of equal length, where a short pause is 0 and a long pause is 1. That's almost the same as the sword!</span></li>
+    <li lang="nb"><b>1980-tallet</b><span><b>Fjernkontrollen.</b> Mange TV-fjernkontroller blinker med usynlig, infrarødt lys. En vanlig kode bruker like lange blink, der kort pause er 0 og lang pause er 1. Altså nesten det samme som sverdet!</span></li>
+    <li lang="en"><b>1990s</b><span><b>The modem.</b> When people connected to the internet, the modem howled and beeped down the phone line. That was a handshake: two machines agreeing on how fast to talk.</span></li>
+    <li lang="nb"><b>1990-tallet</b><span><b>Modemet.</b> Når folk koblet seg til internett, hylte og peep modemet i telefonlinja. Det var et håndtrykk: to maskiner som ble enige om hvor fort de skulle snakke.</span></li>
+  </ol>
+  <p lang="en"><b>What's the difference?</b> Mostly the speed. At its fastest the sword receives around 12 bits a second, while a fibre line at home can take in a billion. And when something goes wrong on the internet, the computer usually asks for that part again. The sword just stops, so there you have to press Transmit once more.</p>
+  <p lang="nb"><b>Hva er forskjellen?</b> Mest farten. Sverdet får på det raskeste rundt 12 bit i sekundet, mens en fiberlinje hjemme kan ta imot en milliard. Og når noe går galt på nettet, ber datamaskinen vanligvis om å få den delen på nytt. Sverdet bare stopper, så der må du trykke Send en gang til.</p>
+
+  <!-- history -->
+
+  <p class="muted" style="margin-top:40px" lang="en">Want more detail? Read <a href="how-it-works.html">the full version</a>, or <a href="index.html">draw your own picture</a>.</p>
+  <p class="muted" style="margin-top:40px" lang="nb">Vil du vite mer? Les <a href="how-it-works.html">den fullstendige versjonen</a>, eller <a href="index.html">tegn ditt eget bilde</a>.</p>
+</main>
+<script>
+applyLang();
+{
+const $ = id => document.getElementById(id);
+const pulse = (u, t) => `<span style="--u:${u}" data-b="${t}"><i></i><b>${t}</b></span>`;
+
+// ---------- send one column, in slow motion ----------
+const BEAT = 250, wait = ms => new Promise(r => setTimeout(r, ms));
+const bits = [0,0,1,1,1,1,0,1,1,0,1,0];
+let busy = false;
+const READY = T("Press Send and watch the square.", "Trykk Send og følg med på firkanten.");
+$("st").textContent = READY;
+$("pick").innerHTML = bits.map((b, i) => `<button type="button" class="led" data-i="${i}" aria-label="${T("Light", "Lys")} ${i + 1}"></button>`).join("");
+$("got").innerHTML = bits.map(() => '<span class="led"></span>').join("");
+const got = [...$("got").children];
+function draw() {
+  [...$("pick").children].forEach((e, i) => { e.classList.toggle("on", !!bits[i]); e.setAttribute("aria-pressed", !!bits[i]); });
+  $("hp").innerHTML = bits.map(b => pulse(b + 2, b)).join("");
+  got.forEach(e => { e.className = "led"; });
+}
+draw();
+$("pick").onclick = e => {
+  const i = e.target.dataset.i;
+  if (i == null || busy) return;
+  bits[i] ^= 1; draw(); $("st").textContent = READY;
+};
+$("go").onclick = async () => {
+  if (busy) return;
+  busy = true; $("go").disabled = true; draw();
+  $("st").textContent = T("The sword is timing the blinks…", "Sverdet tar tiden …");
+  const total = bits.reduce((a, b) => a + b + 2, 0), mark = $("mark"), strip = $("hp").children;
+  let done = 0, u = 0, t0 = 0;
+  const move = () => {
+    if (!busy) return;
+    mark.style.left = (done + Math.min(u, (performance.now() - t0) / BEAT)) / total * 100 + "%";
+    requestAnimationFrame(move);
+  };
+  mark.hidden = false; move();
+  await wait(600);
+  for (let i = 0; i < 12; i++) {
+    const b = bits[i];
+    u = b + 2; t0 = performance.now();
+    strip[i].className = "now"; got[i].classList.add("next");
+    $("sq").className = "on"; await wait(BEAT);
+    $("sq").className = ""; await wait(BEAT * (b + 1));
+    got[i].className = "led" + (b ? " on" : ""); strip[i].className = "done";
+    done += u; u = 0;
+    $("st").textContent = T("Light ", "Lys ") + (i + 1) + ": " + (b ? T("3 beats = 1, on", "3 takter = 1, på") : T("2 beats = 0, off", "2 takter = 0, av"));
+  }
+  $("sq").className = "on"; await wait(BEAT); $("sq").className = "";   // ends the last pause
+  $("st").textContent = T("Done! The sword got the same 12 lights that you chose.", "Ferdig! Sverdet har fått de samme 12 lysene som du valgte.");
+  busy = false; mark.hidden = true; $("go").disabled = false;
+};
+
+// ---------- puzzle ----------
+let quiz, answers;
+function newQuiz() {
+  do quiz = Array.from({ length: 6 }, () => Math.random() < 0.5 ? 0 : 1); while (new Set(quiz).size < 2);
+  answers = quiz.map(() => null);
+  $("qp").innerHTML = quiz.map((b, i) => `<span style="--u:${b + 2}"><i></i><button type="button" data-i="${i}" aria-label="${T("Answer", "Svar")} ${i + 1}: ?">?</button></span>`).join("");
+  $("qs").textContent = "";
+}
+newQuiz();
+$("qn").onclick = newQuiz;
+$("qp").onclick = e => {
+  const i = e.target.dataset.i;
+  if (i == null) return;
+  answers[i] = answers[i] === 0 ? 1 : 0;
+  e.target.textContent = answers[i];
+  e.target.setAttribute("aria-label", `${T("Answer", "Svar")} ${+i + 1}: ${answers[i]}`);
+  e.target.parentNode.className = "";
+};
+$("qc").onclick = () => {
+  if (answers.includes(null)) { $("qs").textContent = T("Fill in all the boxes first.", "Fyll ut alle rutene først."); return; }
+  let n = 0;
+  [...$("qp").children].forEach((e, i) => { const ok = answers[i] === quiz[i]; n += ok; e.className = ok ? "ok" : "no"; });
+  $("qs").textContent = n === 6 ? T("All correct! You read blinks as well as the sword does.", "Helt riktig! Du leser blink like godt som sverdet.")
+    : T(`${n} of 6 are right. Look at the dashed boxes: is the pause short or long?`, `${n} av 6 er riktige. Se på de stiplede rutene: er pausen kort eller lang?`);
+};
+
+// ---------- handshake: 9 equal gaps and a double one ----------
+const flash = (w, lit, t) => `<span style="--u:${w}"><i style="background:linear-gradient(90deg,#fff ${lit}%,#000 0)"></i><b>${t}</b></span>`;
+$("hs").innerHTML = Array.from({ length: 9 }, (_, i) => flash(1, 50, i < 3 ? i + 1 : i === 3 ? "✓" : "")).join("") + flash(2, 25, "pause");
+
+// ---------- beat ----------
+$("tr").innerHTML = [0,1,0,1,0,1,0,1].map(b => pulse(b + 2, b)).join("");
+function speed() {
+  const f = +$("fart").value, u = f * 1000 / 60, all = Math.round(u * 20), one = Math.round(u);
+  $("ft").textContent = T(`${f} frames per beat. The whole pattern takes ${all} ms, and ${all} ÷ 20 = ${one} ms per beat.`,
+    `${f} bilder per takt. Hele mønsteret tar ${all} ms, og ${all} ÷ 20 = ${one} ms per takt.`);
+}
+$("fart").oninput = speed; speed();
+
+// ---------- parity ----------
+const SENT = [0,0,1,1,1,1,0,1,1,0,1,0];
+SENT.push(SENT.reduce((a, b) => a + b) % 2 ? 0 : 1);
+let read = [...SENT];
+$("par").innerHTML = SENT.map((_, i) => `<button type="button" data-i="${i}"></button>`).join("");
+function parity() {
+  [...$("par").children].forEach((e, i) => {
+    e.textContent = read[i];
+    e.className = (read[i] ? "one" : "") + (read[i] !== SENT[i] ? " bad" : "");
+    e.setAttribute("aria-label", (i < 12 ? "Bit " + (i + 1) : T("Parity bit", "Paritetsbit")) + ": " + read[i]);
+  });
+  const n = read.reduce((a, b) => a + b), wrong = read.filter((x, i) => x !== SENT[i]).length;
+  $("ps").textContent = n % 2 === 0
+    ? T(`${n} ones is an even number. Mistake found, the sword stops!`, `${n} enere er et partall. Feil oppdaget, sverdet stopper!`)
+    : wrong
+    ? T(`${n} ones is an odd number, so the sword thinks all is well. But ${wrong} bits are wrong! The trick catches one mistake, but not two at once.`,
+        `${n} enere er et oddetall, så sverdet tror alt er i orden. Men ${wrong} bit er feil! Trikset avslører én feil, men ikke to på en gang.`)
+    : T(`${n} ones is an odd number. Everything looks right.`, `${n} enere er et oddetall. Alt ser riktig ut.`);
+}
+$("par").onclick = e => { const i = e.target.dataset.i; if (i == null) return; read[i] ^= 1; parity(); };
+$("pr").onclick = () => { read = [...SENT]; parity(); };
+parity();
+
+// ---------- times (same numbers as how-it-works.html) ----------
+const fast = T("fastest", "raskest"), slow = T("slowest", "saktest");
+$("tid").innerHTML = [["12 × 12, " + fast, 22, "22 s"], ["12 × 12, " + slow, 52, "52 s"], ["12 × 60, " + fast, 84, decimal(1.4, 1) + " min"], ["12 × 60, " + slow, 240, "4 min"]]
+  .map(([n, s, t]) => `<div class="bar"><span>${n}</span><i style="width:${s / 2.4}%"></i><b>${t}</b></div>`).join("");
+$("ja").innerHTML = '<span class="led on"></span>'.repeat(12);
+}
+</script>
+</body>
+</html>

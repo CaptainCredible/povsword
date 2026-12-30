@@ -26,7 +26,7 @@ source "$CONF"
 : "${SFTP_HOST:?set SFTP_HOST in $CONF}"
 : "${SFTP_USER:?set SFTP_USER in $CONF}"
 : "${REMOTE_DIR:?set REMOTE_DIR in $CONF}"
-URL="https://captaincredible.com/${REMOTE_DIR#/www/}"
+URL="https://captaincredible.com/${REMOTE_DIR##*www/}"
 URL="${URL%/}"
 
 DELETE=no
@@ -42,8 +42,8 @@ done
 # The gallery gets a folder of its own. Uploading into the web root itself
 # would mix it up with everything else on the domain, and --delete would wipe it.
 case "${REMOTE_DIR%/}" in
-  ""|"/"|"/www"|"www"|"/public_html"|"public_html")
-    echo "REMOTE_DIR in $CONF must be a folder of its own, e.g. /www/povsword — not '$REMOTE_DIR'." >&2
+  ""|"/"|"/www"|"www"|"webroots"|"webroots/www"|"/public_html"|"public_html")
+    echo "REMOTE_DIR in $CONF must be a folder of its own, e.g. webroots/www/povsword — not '$REMOTE_DIR'." >&2
     exit 1 ;;
 esac
 

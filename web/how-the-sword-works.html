@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-nb="Hvordan virker dette? · Lasersword editor">How does this work? · Lasersword editor</title>
+<script src="lang.js"></script>
+<style>
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/jost.woff2) format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #0b0707; --panel: #160d0d; --text: #f5e6e6; --muted: #a07f7f; --line: #3a1a1a;
+  --accent: #e0242c; --board: #050303; --btn: #211212;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 Futura, "Futura PT", "Jost", system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 2.2rem; line-height: 1.1; margin: 6px 0; }
+h2 { font-size: 1.35rem; line-height: 1.2; margin: 44px 0 8px; }
+p { margin: 8px 0; }
+a { color: #ff5a60; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.muted { color: var(--muted); font-size: 0.95rem; }
+.back { font-size: 0.95rem; }
+figure { margin: 14px 0 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+#sim { display: block; width: 100%; background: var(--board); border-radius: 6px; }
+.now { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; margin: 12px 0 0; }
+.now b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+#caption { min-height: 3.1em; margin: 2px 0 8px; }
+.speed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 0.95rem; }
+.speed input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 0.95rem; min-height: 44px; color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.btn { display: inline-block; font-size: 0.95rem; color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; text-decoration: none; }
+.btn:hover { background: #2e1919; }
+button:hover { background: #2e1919; }
+button[aria-pressed="true"] { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dia { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto; }
+.dia text { font-family: inherit; font-size: 15px; fill: var(--text); text-anchor: middle; }
+.dia .s { font-size: 13px; fill: var(--muted); }
+.dia .w { stroke: var(--text); stroke-width: 2; fill: none; }
+.dia .chip { fill: #211212; stroke: var(--accent); }
+.dia .led { fill: #ff2b2b; }
+.dia .bar { stroke: #ff2b2b; stroke-width: 3; }
+li { margin: 8px 0; }
+ul { padding-left: 22px; }
+:root[lang="nb"] [lang="en"], :root[lang="en"] [lang="nb"] { display: none !important; }
+#hist { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 16px; }
+#hist li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 20px; margin: 0; }
+#hist li > b { font-size: 1.25rem; line-height: 1.25; color: var(--accent); }
+@media (max-width: 560px) { #hist li { grid-template-columns: minmax(0, 1fr); } }
+.top { display: flex; justify-content: space-between; gap: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back top"><a href="index.html" data-nb="← Tilbake til editoren">← Back to the editor</a> <a data-lang-switch href="?lang=nb">Norsk</a></p>
+  <h1 data-nb="Hvordan virker dette?">How does this work?</h1>
+  <p><a class="btn" href="how-it-works-simple.html" data-nb="Forenklet versjon">Simplified version</a></p>
+  <p class="lead" lang="en">The sword is a single row of 12 red LEDs. Swing it, and a picture hangs in the air.
+    Slow time down and you can see how it's done.</p>
+  <p class="lead" lang="nb">Sverdet er én enkelt rad med 12 røde lysdioder (LED). Sving det, og et bilde henger i lufta.
+    Senk farten på tiden, så ser du hvordan det gjøres.</p>
+
+  <figure>
+    <canvas id="sim" role="img" aria-label="Animation: a sword with 12 LEDs swings back and forth. In slow motion only one LED is on at a time; at real speed the flashes blend into hearts hanging in the air." data-nb-aria-label="Animasjon: et sverd med 12 lysdioder svinger fram og tilbake. I sakte film er bare én lysdiode på om gangen; i ekte fart smelter blinkene sammen til hjerter som henger i lufta."></canvas>
+    <p class="now"><b id="rate">4000× slower</b><span class="muted" id="led"></span></p>
+    <p id="caption">Only one LED is ever on. The chip visits all 12 in turn, and skips the flash where the picture is dark.</p>
+    <label class="speed" for="speed"><span data-nb="Sakte film">Slow motion</span>
+      <input id="speed" type="range" min="0" max="1" step="0.001" value="0">
+      <span data-nb="Ekte fart">Real speed</span></label>
+    <div class="btns">
+      <button id="play" type="button">Pause</button>
+      <button id="auto" type="button" aria-pressed="true" data-nb="Endre farten automatisk">Change speed automatically</button>
+    </div>
+  </figure>
+  <p class="muted" lang="en">The LED timing matches the real sword. The afterglow lasts longer than it does in your eye,
+    and the swing is timed so the hearts land in the same place every time. On a real sword they wander.</p>
+  <p class="muted" lang="nb">Lysdiodene blinker i samme takt som på det ekte sverdet. Ettergløden varer lenger enn i øyet ditt,
+    og svingen er tilpasset så hjertene havner på samme sted hver gang. På et ekte sverd vandrer de.</p>
+
+  <h2 data-nb="Øyet gjør halve jobben">Your eye does half the work</h2>
+  <p lang="en">The sword shows the picture one column at a time, 5 thousandths of a second each. Because the blade is moving,
+    every column lights up in a new place. Your eye holds on to light for a moment after it's gone, so you
+    see all the columns at once, side by side: a picture. This is called <b>persistence of vision</b>, or POV.</p>
+  <p lang="nb">Sverdet viser bildet én kolonne om gangen, i 5 tusendels sekund hver. Fordi bladet er i bevegelse,
+    lyser hver kolonne på et nytt sted. Øyet holder fast på lyset et lite øyeblikk etter at det er borte, så du
+    ser alle kolonnene samtidig, side om side: et bilde. Dette kalles <b>synets treghet</b>, på engelsk
+    <i>persistence of vision</i>, eller POV.</p>
+
+  <h2 data-nb="Bare én lysdiode er på om gangen">Only one LED is on at a time</h2>
+  <p lang="en">Even a single column is a trick. The chip lights the first LED for a blink, then the second, then the
+    third… It gets through all 12 in less than a thousandth of a second, and goes round about 7 times before
+    moving to the next column. That's far too fast to see, so they all seem to be on together.</p>
+  <p lang="nb">Selv en enkelt kolonne er et triks. Brikken tenner den første lysdioden et blunk, så den andre, så den
+    tredje … Den kommer gjennom alle 12 på mindre enn et tusendels sekund, og tar omtrent 7 runder før
+    den går videre til neste kolonne. Det er altfor raskt til å se, så alle ser ut til å lyse samtidig.</p>
+
+  <h2 data-nb="12 lysdioder fra 4 pinner">12 LEDs from 4 pins</h2>
+  <p lang="en">Why one at a time? The tiny chip has only a few pins, and just 4 of them run the LEDs. An LED only
+    works in one direction, so two LEDs can share the same two pins, facing opposite ways:</p>
+  <p lang="nb">Hvorfor én om gangen? Den lille brikken har bare noen få pinner, og bare 4 av dem styrer lysdiodene. En
+    lysdiode virker bare i én retning, så to lysdioder kan dele de samme to pinnene når de står hver sin vei:</p>
+  <figure><svg class="dia" viewBox="0 0 480 170" role="img" aria-label="Two LEDs connected between the same two pins, facing opposite ways" data-nb-aria-label="To lysdioder koblet mellom de samme to pinnene, hver sin vei">
+    <rect class="chip" x="20" y="55" width="80" height="60" rx="6"/><text x="60" y="90" data-nb="Pinne A">Pin A</text>
+    <rect class="chip" x="380" y="55" width="80" height="60" rx="6"/><text x="420" y="90" data-nb="Pinne B">Pin B</text>
+    <path class="w" d="M100 85H150M150 45V125M150 45H330M150 125H330M330 45V125M330 85H380"/>
+    <path class="led" d="M226 31V59L252 45Z"/><path class="bar" d="M253 31V59"/>
+    <path class="led" d="M254 111V139L228 125Z"/><path class="bar" d="M227 111V139"/>
+    <text class="s" x="240" y="20" data-nb="lyser når A er + og B er −">lights when A is + and B is −</text>
+    <text class="s" x="240" y="162" data-nb="lyser når B er + og A er −">lights when B is + and A is −</text>
+  </svg></figure>
+  <p lang="en">Four pins make 6 different pairs, and 6 pairs × 2 directions = 12 LEDs. The unused pins are
+    switched off while one pair is working. The trick is called <b>charlieplexing</b>.</p>
+  <p lang="nb">Fire pinner gir 6 ulike par, og 6 par × 2 retninger = 12 lysdioder. Pinnene som ikke er i bruk, er
+    slått av mens ett par jobber. Trikset kalles <b>charlieplexing</b>.</p>
+
+  <h2 data-nb="Hvor er motstandene?">Where are the resistors?</h2>
+  <p lang="en">The usual rule is a good one: <b>always use a resistor with an LED</b>. Above a certain voltage, a tiny bit
+    more voltage pushes a lot more current through an LED. Without something to hold it back, the LED or the
+    chip can burn out.</p>
+  <p lang="nb">Den vanlige regelen er god: <b>bruk alltid en motstand sammen med en lysdiode</b>. Over en viss spenning
+    skal det bare litt mer spenning til før det går mye mer strøm gjennom lysdioden. Uten noe som holder igjen,
+    kan lysdioden eller brikken bli ødelagt.</p>
+  <p lang="en">The sword still has resistance holding the current back. It's just hidden inside the other parts:</p>
+  <p lang="nb">Sverdet har likevel motstand som holder strømmen igjen. Den er bare gjemt inne i de andre delene:</p>
+  <figure><svg class="dia" viewBox="0 0 480 200" role="img" aria-label="The current's path: from the 3 volt coin cell, through one chip pin, the LED and another chip pin, back to the cell. The cell and both pins have some resistance." data-nb-aria-label="Strømmens vei: fra knappcellen på 3 volt, gjennom én pinne på brikken, lysdioden og en annen pinne, og tilbake til cellen. Cellen og begge pinnene har litt motstand.">
+    <path class="w" d="M70 75V40H410V75M410 125V160H70V125"/>
+    <rect class="chip" x="15" y="75" width="110" height="50" rx="6"/><text x="70" y="97" data-nb="Knappcelle">Coin cell</text><text class="s" x="70" y="116" data-nb="3 V + motstand">3 V + resistance</text>
+    <rect class="chip" x="180" y="18" width="120" height="44" rx="6"/><text x="240" y="37" data-nb="Pinne (+)">Chip pin (+)</text><text class="s" x="240" y="54" data-nb="motstand">resistance</text>
+    <rect class="chip" x="180" y="138" width="120" height="44" rx="6"/><text x="240" y="157" data-nb="Pinne (−)">Chip pin (−)</text><text class="s" x="240" y="174" data-nb="motstand">resistance</text>
+    <path class="led" d="M396 78H424L410 104Z"/><path class="bar" d="M396 105H424"/><path class="w" d="M410 106V126"/>
+    <text x="444" y="90">LED</text><text class="s" x="446" y="108">~2 V</text>
+  </svg></figure>
+  <ul>
+    <li lang="en"><b>The battery is weak, in a good way.</b> A coin cell gives about 3 volts, and a red LED uses up
+      roughly 2 of them. Only about 1 volt is left to push the current. The cell also has resistance of its
+      own, so its voltage sags if you ask for too much.</li>
+    <li lang="nb"><b>Batteriet er svakt, på en god måte.</b> En knappcelle gir omtrent 3 volt, og en rød lysdiode bruker
+      omtrent 2 av dem. Da er det bare rundt 1 volt igjen til å drive strømmen. Cellen har også motstand i seg
+      selv, så spenningen synker hvis du ber om for mye.</li>
+    <li lang="en"><b>The chip's pins act like small resistors.</b> The current goes out through one pin and back in through
+      another, and each adds a few tens of ohms.</li>
+    <li lang="nb"><b>Pinnene på brikken virker som små motstander.</b> Strømmen går ut gjennom én pinne og inn igjen gjennom
+      en annen, og hver av dem legger til noen titalls ohm.</li>
+    <li lang="en"><b>Only one LED is on at a time.</b> So the battery and pins never have to feed 12 LEDs at once, and each
+      LED rests at least 11/12 of the time.</li>
+    <li lang="nb"><b>Bare én lysdiode er på om gangen.</b> Batteriet og pinnene trenger altså aldri å drive 12 lysdioder
+      samtidig, og hver lysdiode hviler minst 11/12 av tiden.</li>
+  </ul>
+  <p lang="en">Together that keeps the current to roughly 10 milliamps, by our estimate. A normal red LED can usually take
+    20 all day long, so it would be fine even if the program froze with one LED on.</p>
+  <p lang="nb">Til sammen holder dette strømmen på rundt 10 milliampere, etter vårt anslag. En vanlig rød lysdiode tåler
+    som regel 20 hele dagen, så det ville gått bra selv om programmet hang seg opp med én lysdiode på.</p>
+  <p lang="en"><b>When you do need resistors:</b> almost everywhere else. Run this same circuit from 5 volts, like USB, and there
+    are 3 volts left over instead of 1. The current could then go past the 40 milliamps that is the most a pin on
+    this chip can survive. If you haven't worked out what limits the current, use a resistor.</p>
+  <p lang="nb"><b>Når du trenger motstander:</b> nesten overalt ellers. Kobler du den samme kretsen til 5 volt, som fra USB, er
+    det 3 volt til overs i stedet for 1. Da kan strømmen gå over 40 milliampere, som er det meste en pinne på
+    denne brikken tåler. Har du ikke funnet ut hva som begrenser strømmen, så bruk en motstand.</p>
+
+  <h2 data-nb="Og hvordan kommer bildet inn dit?">And how does the picture get in there?</h2>
+  <p lang="en">By blinking light at it! <a href="how-it-works.html">Read how sending to the sword works</a>.</p>
+  <p lang="nb">Ved å blinke lys på det! <a href="how-it-works.html">Les hvordan sending til sverdet virker</a>.</p>
+
+  <h2 data-nb="Gamle triks i et nytt sverd">Old tricks in a new sword</h2>
+  <p lang="en">The sword is new, but the ideas inside it have been around for a while:</p>
+  <p lang="nb">Sverdet er nytt, men ideene i det har vært her en stund:</p>
+  <ol id="hist">
+    <li lang="en"><b>1825</b><span><b>The spinning disc.</b> A popular toy in London was a round card on two strings, with for example a bird on one side and a cage on the other. Spin it, and the bird sits in the cage. The eye blends the two pictures, just as it blends the columns from the sword. The toy is called a thaumatrope, and you can easily make one yourself.</span></li>
+    <li lang="nb"><b>1825</b><span><b>Snurreskiven.</b> En populær leke i London var en rund pappskive med to snorer, for eksempel med en fugl på den ene siden og et bur på den andre. Snurr den, så sitter fuglen i buret. Øyet blander de to bildene, akkurat som det blander kolonnene fra sverdet. Leken heter thaumatrop, og du kan lett lage en selv.</span></li>
+    <li lang="en"><b>1927</b><span><b>Electronic television.</b> Philo Farnsworth, who was 21, sent a picture of a single line from one room to another. TVs with picture tubes later drew the whole picture with one glowing dot that swept across the screen, line by line. Only a tiny bit was drawn at a time, like the LEDs on the sword.</span></li>
+    <li lang="nb"><b>1927</b><span><b>Elektronisk TV.</b> Philo Farnsworth, som var 21 år, sendte et bilde av én enkelt strek fra ett rom til et annet. TV-er med billedrør tegnet senere hele bildet med én lysende prikk som sveipet over skjermen, linje for linje. Bare en bitte liten del ble tegnet om gangen, som med lysdiodene på sverdet.</span></li>
+    <li lang="en"><b>1949</b><span><b>Picasso draws with light.</b> The artist Pablo Picasso drew bulls and centaurs in the air with a small lamp in a dark room. The drawings were gone at once, but the photographer Gjon Mili kept the camera open and caught the whole movement. Try it with the sword: take a photo with a long exposure while someone swings it.</span></li>
+    <li lang="nb"><b>1949</b><span><b>Picasso tegner med lys.</b> Kunstneren Pablo Picasso tegnet okser og kentaurer i lufta med en liten lampe i et mørkt rom. Tegningene var borte med en gang, men fotografen Gjon Mili holdt kameraet åpent og fanget hele bevegelsen. Prøv med sverdet: ta et bilde med lang lukkertid mens noen svinger det.</span></li>
+    <li lang="en"><b>1962</b><span><b>The red LED.</b> Nick Holonyak and his colleagues at General Electric in the USA made the first practical LED with visible light. It was red, like the ones in the sword. At first they were very expensive. Now one costs next to nothing.</span></li>
+    <li lang="nb"><b>1962</b><span><b>Den røde lysdioden.</b> Nick Holonyak og kollegene hans i General Electric i USA lagde den første praktiske lysdioden med synlig lys. Den var rød, som de i sverdet. I starten var de svært dyre. Nå koster en nesten ingenting.</span></li>
+    <li lang="en"><b>2003</b><span><b>Charlieplexing gets its name.</b> The chip company Maxim published a description of how a few pins can control many LEDs. The trick was named after Charlie Allen, an engineer there who had championed the idea.</span></li>
+    <li lang="nb"><b>2003</b><span><b>Charlieplexing får navnet sitt.</b> Brikkeprodusenten Maxim ga ut en beskrivelse av hvordan noen få pinner kan styre mange lysdioder. Trikset ble oppkalt etter Charlie Allen, en ingeniør der som hadde kjempet for ideen.</span></li>
+  </ol>
+
+  <p class="back" style="margin-top:40px"><a href="index.html" data-nb="← Tilbake til editoren">← Back to the editor</a></p>
+</main>
+<script>
+applyLang();
+{
+// Timing from cycle_pov_sword.ino: 5 ms per column, LEDs multiplexed one at a
+// time (50 us + overhead, so 7 passes of 12 per column). All times in ms.
+const HEART = [0x1C0,0x3E0,0x7F0,0x7F8,0x7FC,0x3FE,0x3FE,0x7FC,0x7F8,0x7F0,0x3E0,0x1C0,0,0]; // userImage
+const COL = 5, SLOT = COL / 84;
+const HALF = 280;       // one swing = exactly 4 images, so hearts line up both ways
+const GLOW = 400;       // afterglow
+const SWING = 0.87;     // radians either side of vertical
+const SLOWEST = 4000;
+
+const $ = id => document.getElementById(id);
+const cv = $("sim"), g = cv.getContext("2d");
+// Column n starts at n*COL. Offset 13: t = 0 (end of a swing) is mid-gap.
+const column = n => HEART[(((n + 13) % 14) + 14) % 14];
+const angle = t => -SWING * Math.cos(Math.PI * t / HALF);
+const speedAt = s => Math.pow(SLOWEST, s - 1);   // slider 0..1 -> 1/SLOWEST..1
+
+// Automatic cycle: hold slow, speed up, hold real speed, slow down.
+const SLOW = 6000, RAMP = 9000, START = 165;     // START: inside a heart, mid-swing
+const ease = x => x * x * (3 - 2 * x);
+// Sim time covered by one ramp, so that the fast hold can be sized to make a
+// whole cycle a whole number of swings: slow motion then always starts at START.
+let rampSim = 0;
+for (let i = 0; i < 9000; i++) rampSim += speedAt(ease((i + 0.5) / 9000)) * RAMP / 9000;
+const other = 2 * rampSim + SLOW / SLOWEST;
+const FAST = Math.ceil((other + 5000) / (2 * HALF)) * 2 * HALF - other;
+const CYCLE = SLOW + RAMP + FAST + RAMP;
+function autoSlider(u) {
+  if (u < SLOW) return 0;
+  u -= SLOW; if (u < RAMP) return ease(u / RAMP);
+  u -= RAMP; if (u < FAST) return 1;
+  return ease(Math.max(0, 1 - (u - FAST) / RAMP));
+}
+
+let t = START, u = 0, s = 0, auto = true, last = 0, W = 0, H = 0;
+let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function draw(dt) {
+  const R = Math.min(W * 0.62, H * 0.93), cx = W / 2, cy = H * 0.99;
+  const r = i => R * (0.42 + 0.53 * i / 11), dot = R * 0.017;
+  g.clearRect(0, 0, W, H);
+  g.lineCap = "butt"; g.lineWidth = dot * 2;
+
+  // Afterglow: each column is a set of short arcs where the blade passed.
+  const n0 = Math.floor(t / COL), slot = Math.floor((t - n0 * COL) / SLOT);
+  const strength = 0.45 + 0.55 * s;
+  for (let n = Math.ceil((t - GLOW) / COL); n <= n0; n++) {
+    const bits = column(n);
+    if (!bits) continue;
+    g.globalAlpha = strength * Math.max(0, 1 - (t - n * COL) / GLOW);
+    g.strokeStyle = "#ff2b2b";
+    g.beginPath();
+    for (let i = 0; i < 12; i++) {
+      if (!(bits >> i & 1)) continue;
+      let end = (n + 1) * COL;
+      if (n === n0) {              // current column: only up to this LED's last flash
+        const pass = Math.floor((slot - i) / 12);
+        if (pass < 0) continue;
+        end = Math.min(t, n * COL + (pass * 12 + i + 1) * SLOT);
+      }
+      const a = angle(n * COL) - Math.PI / 2, b = angle(end) - Math.PI / 2;
+      const lo = Math.min(a, b), hi = Math.max(a, b, lo + 0.004);
+      g.moveTo(cx + r(i) * Math.cos(lo), cy + r(i) * Math.sin(lo));
+      g.arc(cx, cy, r(i), lo, hi);
+    }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  // The sword. LEDs that flashed since the last frame are lit.
+  g.save();
+  g.translate(cx, cy); g.rotate(angle(t));
+  g.fillStyle = "#2a1717"; g.strokeStyle = "#6b3a3a"; g.lineWidth = 1;
+  g.beginPath(); g.roundRect(-dot * 2, -R, dot * 4, R * 0.63, dot * 2); g.fill(); g.stroke();
+  g.fillStyle = "#6b3a3a";
+  g.fillRect(-dot * 6, -R * 0.37, dot * 12, dot * 2);
+  g.fillRect(-dot * 1.7, -R * 0.37, dot * 3.4, R * 0.25);
+  const bits = column(n0), slots = Math.min(12, Math.floor(dt / SLOT) + 1);
+  let flashed = 0;
+  for (let k = 0; k < slots; k++) flashed |= 1 << (((slot - k) % 12) + 12) % 12;
+  for (let i = 0; i < 12; i++) {
+    const on = (bits & flashed) >> i & 1;
+    if (on) {
+      g.fillStyle = "rgba(255,60,60,0.35)";
+      g.beginPath(); g.arc(0, -r(i), dot * 2.6, 0, 7); g.fill();
+    }
+    g.fillStyle = on ? "#ffe3e3" : "#4a2525";
+    g.beginPath(); g.arc(0, -r(i), dot * 1.15, 0, 7); g.fill();
+  }
+  // Arrow at the LED whose turn it is, lit or not. Fades out from 200x to 150x
+  // slower, where the hopping gets too fast to follow. The dark edge keeps it
+  // visible on top of the afterglow.
+  const slower = 1 / speedAt(s);
+  const arrow = Math.max(0, Math.min(1, (slower - 150) / 50));
+  if (arrow) {
+    const y = -r(slot % 12), x = -dot * 3.6;
+    g.globalAlpha = arrow;
+    g.beginPath();
+    g.moveTo(x, y); g.lineTo(x - dot * 2.4, y - dot * 1.5); g.lineTo(x - dot * 2.4, y - dot * 0.45);
+    g.lineTo(x - dot * 6.5, y - dot * 0.45); g.lineTo(x - dot * 6.5, y + dot * 0.45);
+    g.lineTo(x - dot * 2.4, y + dot * 0.45); g.lineTo(x - dot * 2.4, y + dot * 1.5);
+    g.closePath();
+    g.strokeStyle = "#050303"; g.lineWidth = dot * 0.9; g.lineJoin = "round"; g.stroke();
+    g.fillStyle = "#c04a4a"; g.fill();
+    g.globalAlpha = 1;
+  }
+  g.restore();
+
+  setText("rate", slower < 1.05 ? T("Real speed", "Ekte fart") : (slower < 10 ? decimal(slower, 1) : Math.round(slower)) + T("× slower", "× saktere"));
+  setText("led", slower > 400 ? T(`LED ${slot % 12 + 1}'s turn: `, `Lysdiode ${slot % 12 + 1} sin tur: `) + (bits >> slot % 12 & 1 ? T("on", "på") : T("stays dark", "forblir mørk")) : "");
+  setText("caption",
+    slower > 400 ? T("Only one LED is ever on. The chip visits all 12 in turn, and skips the flash where the picture is dark.", "Bare én lysdiode er på om gangen. Brikken går gjennom alle 12 etter tur, og hopper over blinket der bildet er mørkt.") :
+    slower > 40  ? T("Now the hopping is too fast to follow, and the LEDs seem to be on together. They draw one column, then the next.", "Nå går hoppingen for fort til å følge med på, og lysdiodene ser ut til å lyse samtidig. De tegner én kolonne, så den neste.") :
+    slower > 3   ? T("The blade moves while the columns change, so each column lands in a new place.", "Bladet beveger seg mens kolonnene skifter, så hver kolonne havner på et nytt sted.") :
+                   T("Your eye blends it all together: hearts hanging in the air.", "Øyet smelter alt sammen: hjerter som henger i lufta."));
+}
+function setText(id, x) { const e = $(id); if (e.textContent !== x) e.textContent = x; }
+
+function frame(now) {
+  const wall = Math.min(50, now - last); last = now;
+  if (playing) {
+    if (auto) {
+      u += wall;
+      if (u >= CYCLE) { u -= CYCLE; t = START + u / SLOWEST; }   // drops rounding drift
+      s = autoSlider(u);
+      $("speed").value = s;
+    }
+    const dt = wall * speedAt(s);
+    t += dt;
+    draw(dt);
+    requestAnimationFrame(frame);
+  }
+}
+function setPlaying(p) {
+  const was = playing; playing = p;
+  $("play").textContent = T(p ? "Pause" : "Play", p ? "Pause" : "Spill av");
+  if (p && !was) { last = performance.now(); requestAnimationFrame(frame); }
+}
+function setAuto(a) { auto = a; $("auto").setAttribute("aria-pressed", a); }
+
+$("play").onclick = () => setPlaying(!playing);
+$("auto").onclick = () => {
+  if (auto) return setAuto(false);
+  setAuto(true); u = 0; t = START; setPlaying(true);
+};
+$("speed").oninput = e => {
+  setAuto(false);
+  s = +e.target.value;
+  // In slow motion the gap between hearts would be a long wait in the dark.
+  if (s < 0.3) while (!column(Math.floor(t / COL))) t = (Math.floor(t / COL) + 1) * COL;
+  if (!playing) draw(0);
+};
+
+function resize() {
+  const w = cv.clientWidth, d = Math.min(2, devicePixelRatio || 1);
+  if (!w || w === W) return;
+  W = w; H = Math.round(w * 0.62);
+  cv.style.height = H + "px";
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  draw(0);
+}
+const ro = new ResizeObserver(resize);
+ro.observe(cv);
+resize();
+$("play").textContent = T(playing ? "Pause" : "Play", playing ? "Pause" : "Spill av");
+if (playing) { last = performance.now(); requestAnimationFrame(frame); }
+}
+</script>
+</body>
+</html>

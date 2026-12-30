@@ -18,6 +18,11 @@ const CFG_DEFAULTS = [
   'privacy_email'          => '',
 ];
 
+// Error messages in the visitor's language: the editor adds ?lang=nb (see lang.js).
+function tr($en, $nb) {
+  return isset($_GET['lang']) && $_GET['lang'] === 'nb' ? $nb : $en;
+}
+
 const BROWSER_COOKIE = 'povsword_id';
 
 function cfg($key) {

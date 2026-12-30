@@ -143,6 +143,7 @@ $csrf = isset($_SESSION['csrf']) ? $_SESSION['csrf'] : '';
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>POV sword admin</title>
+<script src="lang.js"></script>
 <style>
 :root {
   /* "Sith" palette, same as the editor. */
@@ -185,36 +186,38 @@ code { font-size: 0.85em; }
 <?php if (!$configured): ?>
   <div class="login">
     <h1>POV sword admin</h1>
-    <p>Set <code>admin_password</code> in <code>config.php</code> to unlock this page.</p>
+    <p data-nb="Sett <code>admin_password</code> i <code>config.php</code> for å låse opp denne siden.">Set <code>admin_password</code> in <code>config.php</code> to unlock this page.</p>
   </div>
 <?php elseif (!$loggedIn): ?>
   <form class="login" method="post" style="display:block">
     <h1>POV sword admin</h1>
     <input type="hidden" name="action" value="login">
-    <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required>
-    <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
-    <button class="primary" type="submit">Log in</button>
+    <input type="password" name="password" placeholder="Password" data-nb-placeholder="Passord" autocomplete="current-password" autofocus required>
+    <?php if ($error): ?><p class="error" data-nb="Feil passord."><?= h($error) ?></p><?php endif; ?>
+    <button class="primary" type="submit" data-nb="Logg inn">Log in</button>
+    <a class="btn" data-lang-switch href="?lang=nb">Norsk</a>
   </form>
 <?php else: ?>
   <header>
     <div>
-      <h1>POV sword drawings</h1>
-      <div class="muted"><?= $total ?> drawing<?= $total === 1 ? '' : 's' ?> from <?= count($perBrowser) ?> browser<?= count($perBrowser) === 1 ? '' : 's' ?> on <?= count($perNetwork) ?> network<?= count($perNetwork) === 1 ? '' : 's' ?></div>
+      <h1 data-nb="POV-sverd: tegninger">POV sword drawings</h1>
+      <div class="muted" data-nb="<?= $total ?> tegning<?= $total === 1 ? '' : 'er' ?> fra <?= count($perBrowser) ?> nettleser<?= count($perBrowser) === 1 ? '' : 'e' ?> på <?= count($perNetwork) ?> nettverk"><?= $total ?> drawing<?= $total === 1 ? '' : 's' ?> from <?= count($perBrowser) ?> browser<?= count($perBrowser) === 1 ? '' : 's' ?> on <?= count($perNetwork) ?> network<?= count($perNetwork) === 1 ? '' : 's' ?></div>
     </div>
     <div class="actions">
-      <button class="primary" type="button" data-copy="?dl=all">Copy all code</button>
-      <a class="btn" href="?dl=json">Download backup (JSON)</a>
-      <a class="btn" href="index.html">Open editor</a>
+      <button class="primary" type="button" data-copy="?dl=all" data-nb="Kopier all kode">Copy all code</button>
+      <a class="btn" href="?dl=json" data-nb="Last ned sikkerhetskopi (JSON)">Download backup (JSON)</a>
+      <a class="btn" href="index.html" data-nb="Åpne editoren">Open editor</a>
+      <a class="btn" data-lang-switch href="?lang=nb">Norsk</a>
       <form method="post">
         <input type="hidden" name="action" value="logout">
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-        <button type="submit">Log out</button>
+        <button type="submit" data-nb="Logg ut">Log out</button>
       </form>
     </div>
   </header>
 
   <?php if (!$rows): ?>
-    <p class="muted">No drawings yet.</p>
+    <p class="muted" data-nb="Ingen tegninger ennå.">No drawings yet.</p>
   <?php endif; ?>
 
   <div class="grid">
@@ -230,38 +233,38 @@ code { font-size: 0.85em; }
       <div>
         <div class="title">#<?= (int)$row['id'] ?> <?= h($row['name']) ?></div>
         <div class="meta">
-          <?= $row['author'] !== '' ? 'by ' . h($row['author']) . ' · ' : '' ?>
-          <?= h(date('Y-m-d H:i', $row['created_at'])) ?> · <?= count($data) ?> cols<br>
-          <?php if ($net === ''): ?>submitter forgotten (older than <?= (int)cfg('retention_days') ?> days)<?php else: ?>
-          <?php if ($bro !== ''): ?>browser <code><?= h($bro) ?></code> (<?= $broN ?>) · <?php endif; ?>network <code><?= h($net) ?></code> (<?= $netN ?>)<?php endif; ?>
+          <?= $row['author'] !== '' ? '<span data-nb="av">by</span> ' . h($row['author']) . ' · ' : '' ?>
+          <?= h(date('Y-m-d H:i', $row['created_at'])) ?> · <?= count($data) ?> <span data-nb="kolonner">cols</span><br>
+          <?php if ($net === ''): ?><span data-nb="innsender glemt (eldre enn <?= (int)cfg('retention_days') ?> dager)">submitter forgotten (older than <?= (int)cfg('retention_days') ?> days)</span><?php else: ?>
+          <?php if ($bro !== ''): ?><span data-nb="nettleser">browser</span> <code><?= h($bro) ?></code> (<?= $broN ?>) · <?php endif; ?><span data-nb="nettverk">network</span> <code><?= h($net) ?></code> (<?= $netN ?>)<?php endif; ?>
         </div>
       </div>
       <div class="actions">
-        <button type="button" data-copy="?dl=<?= (int)$row['id'] ?>">Copy code</button>
-        <a class="btn" href="index.html#id=<?= (int)$row['id'] ?>" target="_blank" rel="noopener">Open</a>
-        <form method="post" onsubmit="return confirm('Delete drawing #<?= (int)$row['id'] ?>?')">
+        <button type="button" data-copy="?dl=<?= (int)$row['id'] ?>" data-nb="Kopier kode">Copy code</button>
+        <a class="btn" href="index.html#id=<?= (int)$row['id'] ?>" target="_blank" rel="noopener" data-nb="Åpne">Open</a>
+        <form method="post" onsubmit="return confirm(T('Delete drawing #<?= (int)$row['id'] ?>?', 'Slette tegning #<?= (int)$row['id'] ?>?'))">
           <input type="hidden" name="action" value="delete">
           <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
           <input type="hidden" name="page" value="<?= $page ?>">
           <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-          <button class="danger" type="submit">Delete</button>
+          <button class="danger" type="submit" data-nb="Slett">Delete</button>
         </form>
         <?php if ($broN > 1): ?>
-        <form method="post" onsubmit="return confirm('Delete all <?= $broN ?> drawings from browser <?= h($bro) ?>?')">
+        <form method="post" onsubmit="return confirm(T('Delete all <?= $broN ?> drawings from browser <?= h($bro) ?>?', 'Slette alle de <?= $broN ?> tegningene fra nettleser <?= h($bro) ?>?'))">
           <input type="hidden" name="action" value="delete_browser">
           <input type="hidden" name="owner" value="<?= h($row['owner']) ?>">
           <input type="hidden" name="page" value="<?= $page ?>">
           <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-          <button class="danger" type="submit">Delete browser's <?= $broN ?></button>
+          <button class="danger" type="submit" data-nb="Slett nettleserens <?= $broN ?>">Delete browser's <?= $broN ?></button>
         </form>
         <?php endif; ?>
         <?php if ($netN > max(1, $broN)): ?>
-        <form method="post" onsubmit="return confirm('Delete all <?= $netN ?> drawings from network <?= h($net) ?>? On a shared wifi that can be a whole room.')">
+        <form method="post" onsubmit="return confirm(T('Delete all <?= $netN ?> drawings from network <?= h($net) ?>? On a shared wifi that can be a whole room.', 'Slette alle de <?= $netN ?> tegningene fra nettverk <?= h($net) ?>? På et delt trådløst nett kan det være et helt rom.'))">
           <input type="hidden" name="action" value="delete_network">
           <input type="hidden" name="ip_hash" value="<?= h($row['ip_hash']) ?>">
           <input type="hidden" name="page" value="<?= $page ?>">
           <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-          <button class="danger" type="submit">Delete network's <?= $netN ?></button>
+          <button class="danger" type="submit" data-nb="Slett nettverkets <?= $netN ?>">Delete network's <?= $netN ?></button>
         </form>
         <?php endif; ?>
       </div>
@@ -271,13 +274,14 @@ code { font-size: 0.85em; }
 
   <?php if ($pages > 1): ?>
   <nav class="pager">
-    <?php if ($page > 1): ?><a class="btn" href="?page=<?= $page - 1 ?>">← Newer</a><?php endif; ?>
-    <span class="muted">Page <?= $page ?> of <?= $pages ?></span>
-    <?php if ($page < $pages): ?><a class="btn" href="?page=<?= $page + 1 ?>">Older →</a><?php endif; ?>
+    <?php if ($page > 1): ?><a class="btn" href="?page=<?= $page - 1 ?>" data-nb="← Nyere">← Newer</a><?php endif; ?>
+    <span class="muted" data-nb="Side <?= $page ?> av <?= $pages ?>">Page <?= $page ?> of <?= $pages ?></span>
+    <?php if ($page < $pages): ?><a class="btn" href="?page=<?= $page + 1 ?>" data-nb="Eldre →">Older →</a><?php endif; ?>
   </nav>
   <?php endif; ?>
 <?php endif; ?>
 </main>
+<script>applyLang();</script>
 <?php if ($loggedIn): ?>
 <script>
 // Copy a drawing's (or every drawing's) PROGMEM code, ready to paste into the sketch.
@@ -297,9 +301,9 @@ document.addEventListener("click", async e => {
     } else {
       await navigator.clipboard.writeText(await fetchText());
     }
-    btn.textContent = "Copied!";
+    btn.textContent = T("Copied!", "Kopiert!");
   } catch (err) {
-    btn.textContent = "Copy failed";
+    btn.textContent = T("Copy failed", "Kopiering mislyktes");
   }
   setTimeout(() => { btn.textContent = label; }, 1500);
 });

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LASERSWORD EDITOR!!</title>
+<script src="lang.js"></script>
 <style>
 /* Fonts are served from this site, not Google, so visitors' IPs stay here.
    Both are variable fonts (SIL Open Font License, see fonts/OFL-*.txt). */
@@ -42,6 +43,7 @@
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+:root[lang="nb"] [lang="en"], :root[lang="en"] [lang="nb"] { display: none; }
 body {
   margin: 0;
   background: var(--bg);
@@ -157,7 +159,8 @@ textarea {
 .uplink input[type="range"] { width: 7rem; accent-color: var(--copper); }
 .uplink .opts { margin: 0; align-items: center; }
 .uplink .how { font-size: 0.9rem; color: var(--muted); margin-right: 8px; }
-.uplink .how:hover { color: var(--text); }
+.uplink .how:hover, header .how:hover { color: var(--text); }
+header .how { color: var(--muted); margin: 0 8px; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 .progress { height: 5px; background: var(--btn); border-radius: 3px; overflow: hidden; margin-top: 12px; }
 .progress i { display: block; height: 100%; width: 0; background: var(--copper); }
@@ -235,110 +238,112 @@ input[type="password"] {
 <main>
   <header>
     <h1><span id="title">LASERSWORD EDITOR!!</span></h1>
+    <a class="how" href="how-the-sword-works.html" target="_blank" rel="noopener" data-nb="Hvordan virker dette?">How does this work?</a>
+    <a class="how" data-lang-switch href="?lang=nb">Norsk</a>
   </header>
 
   <div class="toolbar">
     <div class="group">
-      <label for="name">Name</label>
+      <label for="name" data-nb="Navn">Name</label>
       <input id="name" type="text" spellcheck="false" autocomplete="off">
     </div>
     <div class="group">
-      <label for="cols">Columns</label>
-      <button class="icon" id="colsMinus" aria-label="Remove a column">−</button>
+      <label for="cols" data-nb="Kolonner">Columns</label>
+      <button class="icon" id="colsMinus" aria-label="Remove a column" data-nb-aria-label="Fjern en kolonne">−</button>
       <input id="cols" type="number" min="1" max="256">
-      <button class="icon" id="colsPlus" aria-label="Add a column">+</button>
+      <button class="icon" id="colsPlus" aria-label="Add a column" data-nb-aria-label="Legg til en kolonne">+</button>
     </div>
-    <div class="group" aria-label="Move image">
-      <button class="icon" id="shL" title="Rotate columns left" aria-label="Rotate columns left">◀</button>
-      <button class="icon" id="shR" title="Rotate columns right" aria-label="Rotate columns right">▶</button>
-      <button class="icon" id="shU" title="Shift up" aria-label="Shift up">▲</button>
-      <button class="icon" id="shD" title="Shift down" aria-label="Shift down">▼</button>
+    <div class="group" aria-label="Move image" data-nb-aria-label="Flytt bildet">
+      <button class="icon" id="shL" title="Rotate columns left" data-nb-title="Roter kolonnene mot venstre" aria-label="Rotate columns left" data-nb-aria-label="Roter kolonnene mot venstre">◀</button>
+      <button class="icon" id="shR" title="Rotate columns right" data-nb-title="Roter kolonnene mot høyre" aria-label="Rotate columns right" data-nb-aria-label="Roter kolonnene mot høyre">▶</button>
+      <button class="icon" id="shU" title="Shift up" data-nb-title="Flytt opp" aria-label="Shift up" data-nb-aria-label="Flytt opp">▲</button>
+      <button class="icon" id="shD" title="Shift down" data-nb-title="Flytt ned" aria-label="Shift down" data-nb-aria-label="Flytt ned">▼</button>
     </div>
     <div class="group">
-      <button id="flipH">Flip horizontal</button>
-      <button id="flipV">Flip vertical</button>
-      <button id="invert">Invert</button>
-      <button id="clear">Clear</button>
-      <button id="undo" title="Ctrl/Cmd + Z">Undo</button>
+      <button id="flipH" data-nb="Speilvend">Flip horizontal</button>
+      <button id="flipV" data-nb="Snu opp ned">Flip vertical</button>
+      <button id="invert" data-nb="Inverter">Invert</button>
+      <button id="clear" data-nb="Tøm">Clear</button>
+      <button id="undo" title="Ctrl/Cmd + Z" data-nb="Angre">Undo</button>
     </div>
   </div>
   <div class="board-wrap">
     <div class="board" id="board"></div>
   </div>
-  <p class="hint">Click or drag to paint.</p>
+  <p class="hint" data-nb="Klikk eller dra for å tegne.">Click or drag to paint.</p>
   <div class="status" id="editorStatus" role="status"></div>
 
   <section class="panel swing">
     <div class="panel-head">
-      <h2>Swing preview</h2>
+      <h2 data-nb="Prøvesving">Swing preview</h2>
       <button id="swingPlay">Pause</button>
     </div>
-    <canvas id="swingCanvas" aria-label="Your drawing as it appears when the sword is swung back and forth"></canvas>
+    <canvas id="swingCanvas" aria-label="Your drawing as it appears when the sword is swung back and forth" data-nb-aria-label="Tegningen din slik den ser ut når sverdet svinges fram og tilbake"></canvas>
     <div class="opts">
-      <label>Swings per second <input type="range" id="swingSpeed" min="0.5" max="5" step="0.1" value="2"></label>
-      <label>Persistence <input type="range" id="swingFade" min="20" max="1000" step="10" value="400"></label>
+      <label><span data-nb="Sving per sekund">Swings per second</span> <input type="range" id="swingSpeed" min="0.5" max="5" step="0.1" value="2"></label>
+      <label><span data-nb="Etterglød">Persistence</span> <input type="range" id="swingFade" min="20" max="1000" step="10" value="400"></label>
       <span class="fine" id="swingFadeVal"></span>
-      <label>ms per column <input type="number" id="swingColMs" min="1" max="50" value="5"></label>
-      <label><input type="checkbox" id="swingSlow"> Slow motion</label>
+      <label><span data-nb="ms per kolonne">ms per column</span> <input type="number" id="swingColMs" min="1" max="50" value="5"></label>
+      <label><input type="checkbox" id="swingSlow"> <span data-nb="Sakte film">Slow motion</span></label>
     </div>
   </section>
 
   <section class="panel uplink">
     <div class="panel-head">
-      <h2>Send to sword</h2>
+      <h2 data-nb="Send til sverdet">Send to sword</h2>
     </div>
     <div class="uplink-row">
       <div class="tx-desc">
         <b id="txSize"></b>
         <span id="txTime"></span>
       </div>
-      <div id="txPreview" title="What the sword receives"></div>
+      <div id="txPreview" title="What the sword receives" data-nb-title="Det sverdet mottar"></div>
       <!-- The arrow from swordPictogram.svg, unmirrored so it points right. Same
            viewBox height as that SVG, so at the same height it's the same size. -->
       <svg class="tx-arrow" id="txArrow" viewBox="719.370117 410.769287 19.259766 16.736816" aria-hidden="true">
         <path d="M738.629883,419L726.777832,425.842773L726.777832,422.209961L719.370117,422.209961L719.370117,415.790039L726.777832,415.790039L726.777832,412.157227L738.629883,419z"/>
       </svg>
-      <div class="tx-target" id="txTarget" title="Hold the sword's light sensor flat against this square">
+      <div class="tx-target" id="txTarget" title="Hold the sword's light sensor flat against this square" data-nb-title="Hold lyssensoren på sverdet flatt mot denne firkanten">
         <span class="reticle" aria-hidden="true"></span>
       </div>
       <img class="tx-sword" src="assets/swordPictogram.svg" alt="">
     </div>
     <div class="actions">
-      <button class="primary" type="button" id="txStart">Transmit</button>
-      <button type="button" id="txStop" disabled>Stop</button>
-      <a class="how" href="how-it-works.html" target="_blank" rel="noopener">How does this work?</a>
+      <button class="primary" type="button" id="txStart" data-nb="Send">Transmit</button>
+      <button type="button" id="txStop" disabled data-nb="Stopp">Stop</button>
+      <a class="how" href="how-it-works.html" target="_blank" rel="noopener" data-nb="Hvordan virker sendingen?">How does sending work?</a>
       <span class="opts">
-        <label for="txUnit">Transfer speed</label>
-        <span class="fine">faster (might fail)</span>
-        <input type="range" id="txUnit" min="2" max="6" value="6" aria-label="Transfer speed, from faster (might fail) to slower (safer)">
-        <span class="fine">slower (safer)</span>
+        <label for="txUnit" data-nb="Overføringsfart">Transfer speed</label>
+        <span class="fine" data-nb="raskere (kan feile)">faster (might fail)</span>
+        <input type="range" id="txUnit" min="2" max="6" value="6" aria-label="Transfer speed, from faster (might fail) to slower (safer)" data-nb-aria-label="Overføringsfart, fra raskere (kan feile) til saktere (tryggere)">
+        <span class="fine" data-nb="saktere (tryggere)">slower (safer)</span>
       </span>
     </div>
     <div class="progress" aria-hidden="true"><i id="txBar"></i></div>
-    <div class="status" id="txStatus" role="status">Ready.</div>
+    <div class="status" id="txStatus" role="status" data-nb="Klar.">Ready.</div>
     <ol class="steps">
-      <li>Switch the sword on and turn the screen brightness all the way up.</li>
-      <li>Press <b>Transmit</b>, then hold the sword's <b>light sensor</b> flat on the small square within 3 s. Keep this tab in front.</li>
-      <li>The light bar appears when the sword picks up the signal. Three blinks mean the image was received.</li>
-      <li>If it fails, move <b>Transfer speed</b> towards slower.</li>
+      <li data-nb="Slå på sverdet og skru skjermens lysstyrke helt opp.">Switch the sword on and turn the screen brightness all the way up.</li>
+      <li data-nb="Trykk <b>Send</b>, og hold <b>lyssensoren</b> på sverdet flatt mot den lille firkanten innen 3 s. La denne fanen ligge fremst.">Press <b>Transmit</b>, then hold the sword's <b>light sensor</b> flat on the small square within 3 s. Keep this tab in front.</li>
+      <li data-nb="Lysstolpen vises når sverdet oppfatter signalet. Tre blink betyr at bildet er mottatt.">The light bar appears when the sword picks up the signal. Three blinks mean the image was received.</li>
+      <li data-nb="Hvis det ikke går, flytt <b>Overføringsfart</b> mot saktere.">If it fails, move <b>Transfer speed</b> towards slower.</li>
     </ol>
   </section>
 
   <section class="gallery-section">
     <div class="panel-head">
-      <h2>Gallery</h2>
-      <button id="refresh">Refresh</button>
+      <h2 data-nb="Galleri">Gallery</h2>
+      <button id="refresh" data-nb="Oppdater">Refresh</button>
     </div>
     <div class="gallery-scroll" id="galleryScroll">
       <div class="gallery" id="gallery"></div>
-      <div class="more"><button id="more" hidden>Load more</button></div>
+      <div class="more"><button id="more" hidden data-nb="Last inn flere">Load more</button></div>
     </div>
     <div class="status" id="galleryStatus" role="status"></div>
   </section>
 
   <section class="panel share">
     <div class="panel-head">
-      <h2>Submit to gallery</h2>
+      <h2 data-nb="Send inn til galleriet">Submit to gallery</h2>
     </div>
     <div class="mine" id="mineWrap" hidden>
       <div class="mine-head" id="mineHead"></div>
@@ -346,30 +351,30 @@ input[type="password"] {
     </div>
     <form class="share-form" id="shareForm">
       <div class="group">
-        <label for="author">Nickname</label>
-        <input id="author" type="text" maxlength="40" placeholder="optional" autocomplete="nickname">
+        <label for="author" data-nb="Kallenavn">Nickname</label>
+        <input id="author" type="text" maxlength="40" placeholder="optional" data-nb-placeholder="valgfritt" autocomplete="nickname">
       </div>
       <div class="group" id="secretGroup" hidden>
-        <label for="secret">Secret word</label>
+        <label for="secret" data-nb="Hemmelig ord">Secret word</label>
         <input id="secret" type="password" autocomplete="off">
       </div>
-      <button class="primary" type="submit" id="submit">Submit drawing</button>
+      <button class="primary" type="submit" id="submit" data-nb="Send inn tegning">Submit drawing</button>
     </form>
     <div class="status" id="shareStatus" role="status"></div>
-    <p class="fine">Your drawing, title and nickname are shown publicly. Use a nickname, not your full name.
+    <p class="fine" data-nb='Tegningen, tittelen og kallenavnet ditt vises offentlig. Bruk et kallenavn, ikke fullt navn. Når du sender inn, lagres én informasjonskapsel, så du kan bytte ut eller slette tegningene dine. <a href="privacy.php">Personvern</a>'>Your drawing, title and nickname are shown publicly. Use a nickname, not your full name.
       Submitting sets one cookie so you can replace or delete your drawings. <a href="privacy.php">Privacy</a></p>
   </section>
 
   <details class="panel export">
-    <summary><h2>Export code</h2></summary>
+    <summary><h2 data-nb="Eksporter kode">Export code</h2></summary>
     <div class="panel-head">
       <div class="opts">
-        <label><input type="checkbox" id="optBin" checked> Binary comments</label>
-        <label><input type="checkbox" id="optCall" checked> scrollImage() line</label>
+        <label><input type="checkbox" id="optBin" checked> <span data-nb="Binære kommentarer">Binary comments</span></label>
+        <label><input type="checkbox" id="optCall" checked> <span data-nb="scrollImage()-linje">scrollImage() line</span></label>
       </div>
       <div class="group">
-        <button id="dlPng">Download PNG</button>
-        <button class="primary" id="copy">Copy code</button>
+        <button id="dlPng" data-nb="Last ned PNG">Download PNG</button>
+        <button class="primary" id="copy" data-nb="Kopier kode">Copy code</button>
       </div>
     </div>
     <pre id="out"></pre>
@@ -379,16 +384,17 @@ input[type="password"] {
   <!-- Import: hidden for now, still wired up -->
   <section class="panel" hidden>
     <div class="panel-head">
-      <h2>Import</h2>
-      <button id="load">Load into editor</button>
+      <h2 data-nb="Importer">Import</h2>
+      <button id="load" data-nb="Last inn i editoren">Load into editor</button>
     </div>
     <textarea id="importText" spellcheck="false" placeholder="Paste an array, e.g.&#10;const uint16_t smiley2[14] PROGMEM = {&#10;  0x3FC, 0x606, 0xC13, ...&#10;};"></textarea>
     <div class="status" id="importStatus" role="status"></div>
   </section>
-  <footer><a href="privacy.php">Privacy</a> · no tracking, no ads</footer>
+  <footer data-nb='<a href="privacy.php">Personvern</a> · ingen sporing, ingen reklame'><a href="privacy.php">Privacy</a> · no tracking, no ads</footer>
 </main>
 
 <script>
+applyLang();
 (function () {
   const ROWS = 12, MASK = 0xFFF, MAX_COLS = 256;
   const STORE_KEY = "pov-sword-editor-v1";
@@ -599,14 +605,14 @@ input[type="password"] {
     const text = out.textContent, st = $("copyStatus");
     try {
       await navigator.clipboard.writeText(text);
-      st.textContent = "Copied to clipboard.";
+      st.textContent = T("Copied to clipboard.", "Kopiert til utklippstavlen.");
     } catch (e) {
       const range = document.createRange();
       range.selectNodeContents(out);
       const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
-      st.textContent = "Clipboard blocked here. The code is selected; press Ctrl/Cmd + C.";
+      st.textContent = T("Clipboard blocked here. The code is selected; press Ctrl/Cmd + C.", "Utklippstavlen er sperret her. Koden er markert; trykk Ctrl/Cmd + C.");
     }
-    setTimeout(() => { if (st.textContent.startsWith("Copied")) st.textContent = ""; }, 2500);
+    setTimeout(() => { if (st.textContent === T("Copied to clipboard.", "Kopiert til utklippstavlen.")) st.textContent = ""; }, 2500);
   };
 
   // ---------- import ----------
@@ -619,7 +625,7 @@ input[type="password"] {
     const body = brace ? brace[1] : text;
     const tokens = body.match(/0x[0-9a-f]+|0b[01]+|\b\d+\b/gi) || [];
     if (!tokens.length) {
-      st.textContent = "No numbers found. Paste values like 0x3FC, 0b001111111100 or 1020.";
+      st.textContent = T("No numbers found. Paste values like 0x3FC, 0b001111111100 or 1020.", "Fant ingen tall. Lim inn verdier som 0x3FC, 0b001111111100 eller 1020.");
       return;
     }
     const vals = tokens.slice(0, MAX_COLS).map(t => {
@@ -632,8 +638,8 @@ input[type="password"] {
       state.data = vals;
       if (nameMatch) state.name = nameMatch[1];
     });
-    st.textContent = `Loaded ${vals.length} column${vals.length === 1 ? "" : "s"}` +
-      (nameMatch ? ` as ${nameMatch[1]}` : "") + (clipped ? ` (cut to ${MAX_COLS}).` : ".");
+    st.textContent = T(`Loaded ${vals.length} column${vals.length === 1 ? "" : "s"}`, `Lastet inn ${vals.length} kolonne${vals.length === 1 ? "" : "r"}`) +
+      (nameMatch ? T(" as ", " som ") + nameMatch[1] : "") + (clipped ? T(` (cut to ${MAX_COLS}).`, ` (kuttet til ${MAX_COLS}).`) : ".");
   };
 
   // ---------- swing preview ----------
@@ -762,7 +768,7 @@ input[type="password"] {
 
     function setPlaying(p) {
       playing = p;
-      $("swingPlay").textContent = p ? "Pause" : "Play";
+      $("swingPlay").textContent = T(p ? "Pause" : "Play", p ? "Pause" : "Spill av");
       if (p) start(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     }
     $("swingPlay").onclick = () => setPlaying(!playing);
@@ -848,11 +854,11 @@ input[type="password"] {
       const sym = (gap, tag) => { run(1, U, tag); run(0, gap * U, tag); };
       const bit = (b, tag) => sym(b ? GAP.b1 : GAP.b0, tag);
 
-      run(0, LEAD_HOLD, "Dark hold");
-      for (let c = 0; c < HS_CYCLES; c++) { run(1, HS_HALF, "Handshake"); run(0, HS_HALF, "Handshake"); }
-      run(0, BOUNDARY, "Boundary");
-      for (const b of [0, 1, 0, 1, 0, 1, 0, 1]) bit(b, "Training");
-      sym(GAP.lead, "Leader");
+      run(0, LEAD_HOLD, T("Dark hold", "Mørk pause"));
+      for (let c = 0; c < HS_CYCLES; c++) { run(1, HS_HALF, T("Handshake", "Håndtrykk")); run(0, HS_HALF, T("Handshake", "Håndtrykk")); }
+      run(0, BOUNDARY, T("Boundary", "Skille"));
+      for (const b of [0, 1, 0, 1, 0, 1, 0, 1]) bit(b, T("Training", "Trening"));
+      sym(GAP.lead, T("Leader", "Startmerke"));
       if (frame.wide) {
         // 12 bits, top pixel first, then the parity bit.
         const word = (w, tag) => {
@@ -862,20 +868,20 @@ input[type="password"] {
           bit(parityBit(bits), tag);
         };
         const n = frame.cols.length;
-        sym(GAP.lead, "Leader");          // second leader: a wide frame
-        word(n, "Column count");
-        frame.cols.forEach((w, c) => word(w, "Column " + (c + 1) + " of " + n));
+        sym(GAP.lead, T("Leader", "Startmerke"));          // second leader: a wide frame
+        word(n, T("Column count", "Antall kolonner"));
+        frame.cols.forEach((w, c) => word(w, T("Column " + (c + 1) + " of " + n, "Kolonne " + (c + 1) + " av " + n)));
       } else {
         const grid = toGrid(frame.cols);
         for (let r = 0; r < N; r++) {
-          const tag = "Row " + (r + 1) + " of 12";
+          const tag = T("Row " + (r + 1) + " of 12", "Rad " + (r + 1) + " av 12");
           sym(GAP.row, tag);
           for (let c = 0; c < N; c++) bit(grid[r][c], tag);
           bit(parityBit(grid[r]), tag);
         }
       }
-      sym(GAP.lead, "End");
-      run(0, LEAD_HOLD, "Dark hold");
+      sym(GAP.lead, T("End", "Sluttmerke"));
+      run(0, LEAD_HOLD, T("Dark hold", "Mørk pause"));
       return s;
     }
 
@@ -894,11 +900,11 @@ input[type="password"] {
       $("txPreview").style.flexBasis = frame.cols.length * 6 + "px";
       $("txPreview").replaceChildren(cv);
       $("txSize").textContent = `12 × ${frame.cols.length}`;
-      $("txSize").title = "rows × columns" + (frame.cut > 0 ? ` (the last ${frame.cut} cut off: ${MAX_WIDE} is the most that fits)` : "");
+      $("txSize").title = T("rows × columns", "rader × kolonner") + (frame.cut > 0 ? T(` (the last ${frame.cut} cut off: ${MAX_WIDE} is the most that fits)`, ` (de siste ${frame.cut} er kuttet: det er plass til høyst ${MAX_WIDE})`) : "");
       if (!tx) {
         const U = +unitIn.value;
         const secs = buildSchedule(frame, U).reduce((a, r) => a + r.n, 0) / FPS;
-        $("txTime").textContent = secs < 90 ? `${secs.toFixed(0)} s` : `${(secs / 60).toFixed(1)} min`;
+        $("txTime").textContent = secs < 90 ? `${secs.toFixed(0)} s` : `${decimal(secs / 60, 1)} min`;
       }
     }
 
@@ -909,7 +915,7 @@ input[type="password"] {
       target.classList.add("busy");
       $("txStart").disabled = true; $("txStop").disabled = false;
       if (swing) swing.hold(true);
-      setStatus("Starting…");
+      setStatus(T("Starting…", "Starter …"));
       requestAnimationFrame(tick);
       // Keep the screen awake, without waiting: the request can hang, and the
       // blinking must not depend on it.
@@ -925,7 +931,7 @@ input[type="password"] {
       target.classList.remove("busy");
       $("txStart").disabled = false; $("txStop").disabled = true;
       $("txBar").style.width = "0";
-      setStatus(msg || "Stopped.", ok);
+      setStatus(msg || T("Stopped.", "Stoppet."), ok);
       if (swing) swing.hold(false);
       try { wakeLock?.release(); } catch (e) {}
       wakeLock = null;
@@ -940,20 +946,20 @@ input[type="password"] {
       tx.last = ts;
 
       if (tx.idx >= tx.runs.length) {
-        stop("Sent. The sword shows the image if it was received.", true);
+        stop(T("Sent. The sword shows the image if it was received.", "Sendt. Sverdet viser bildet hvis det ble mottatt."), true);
         return;
       }
       const run = tx.runs[tx.idx];
       setLight(run.v);
       $("txBar").style.width = (100 * tx.frame / tx.total).toFixed(1) + "%";
-      if (tx.inRun === 0) setStatus("Sending: " + run.tag);
+      if (tx.inRun === 0) setStatus(T("Sending: ", "Sender: ") + run.tag);
       tx.frame++;
       if (++tx.inRun >= run.n) { tx.inRun = 0; tx.idx++; }
     }
 
     // A hidden tab stops animation frames and would corrupt the timing.
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && tx) stop("Stopped: the tab went to the background. Keep it in front and send again.");
+      if (document.hidden && tx) stop(T("Stopped: the tab went to the background. Keep it in front and send again.", "Stoppet: fanen havnet i bakgrunnen. La den ligge fremst, og send på nytt."));
     });
 
     // Keep the arrow at the sword pictogram's scale: when the sword shrinks to
@@ -1014,7 +1020,8 @@ input[type="password"] {
   }
 
   // ---------- gallery ----------
-  const API = "api.php";
+  // lang makes the API answer with error messages in the same language.
+  const api = (q = {}) => "api.php?" + new URLSearchParams({ ...q, lang: LANG });
   const SECRET_KEY = "pov-sword-secret", AUTHOR_KEY = "pov-sword-author";
   const gallery = $("gallery"), moreBtn = $("more"), galStatus = $("galleryStatus");
   let oldestId = 0, loadingGallery = false;
@@ -1024,19 +1031,19 @@ input[type="password"] {
       state.data = item.data.map(v => (v | 0) & MASK).slice(0, MAX_COLS);
       state.name = item.name;
     });
-    $("editorStatus").textContent = `Loaded #${item.id} “${item.name}” from the gallery.`;
+    $("editorStatus").textContent = T(`Loaded #${item.id} “${item.name}” from the gallery.`, `Lastet inn #${item.id} «${item.name}» fra galleriet.`);
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   function card(item, markMine = true) {
     const b = el("button", "card");
     b.type = "button";
-    b.title = "Load into editor";
+    b.title = T("Load into editor", "Last inn i editoren");
     b.appendChild(drawBitmap(item.data, 8));
-    b.appendChild(el("div", "t", item.name || "untitled"));
-    const when = new Date(item.created * 1000).toLocaleDateString();
+    b.appendChild(el("div", "t", item.name || T("untitled", "uten navn")));
+    const when = new Date(item.created * 1000).toLocaleDateString(T(undefined, "nb-NO"));
     const m = el("div", "m", (item.author ? item.author + " · " : "") + when);
-    if (markMine && item.mine) m.appendChild(el("span", "yours", " · yours"));
+    if (markMine && item.mine) m.appendChild(el("span", "yours", T(" · yours", " · din")));
     b.appendChild(m);
     b.onclick = () => loadIntoEditor(item);
     return b;
@@ -1045,10 +1052,10 @@ input[type="password"] {
   async function loadGallery(reset) {
     if (loadingGallery) return;
     loadingGallery = true;
-    galStatus.textContent = "Loading…";
+    galStatus.textContent = T("Loading…", "Laster …");
     try {
-      const q = reset || !oldestId ? "" : "?before=" + oldestId;
-      const res = await fetch(API + q, { cache: "no-store" });
+      const q = reset || !oldestId ? {} : { before: oldestId };
+      const res = await fetch(api(q), { cache: "no-store" });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || res.statusText);
       if (reset) { gallery.replaceChildren(); oldestId = 0; }
@@ -1057,9 +1064,9 @@ input[type="password"] {
         oldestId = item.id;
       });
       moreBtn.hidden = !body.more;
-      galStatus.textContent = gallery.children.length ? "" : "No drawings yet. Be the first!";
+      galStatus.textContent = gallery.children.length ? "" : T("No drawings yet. Be the first!", "Ingen tegninger ennå. Bli den første!");
     } catch (e) {
-      galStatus.textContent = "Couldn't load the gallery. " + (e.message || "");
+      galStatus.textContent = T("Couldn't load the gallery. ", "Kunne ikke laste galleriet. ") + (e.message || "");
     } finally {
       loadingGallery = false;
     }
@@ -1088,8 +1095,8 @@ input[type="password"] {
     const full = isFull();
     if (!mine.items.some(i => i.id === replaceId)) replaceId = 0;
     $("mineWrap").hidden = !mine.items.length;
-    $("mineHead").textContent = `Your drawings (${mine.items.length} of ${mine.slots})` +
-      (full ? ". All used: press Replace on one for your new drawing to take its place." : "");
+    $("mineHead").textContent = T(`Your drawings (${mine.items.length} of ${mine.slots})`, `Dine tegninger (${mine.items.length} av ${mine.slots})`) +
+      (full ? T(". All used: press Replace on one for your new drawing to take its place.", ". Alle plassene er brukt: trykk Bytt ut på en av dem, så tar den nye tegningen plassen.") : "");
     // Clicking a drawing opens it in the editor (like the gallery); replacing
     // has its own button so the two don't get mixed up.
     $("mineList").replaceChildren(...mine.items.map(item => {
@@ -1097,13 +1104,13 @@ input[type="password"] {
       b.setAttribute("aria-pressed", String(full && item.id === replaceId));
       const btns = el("div", "mine-btns");
       if (full) {
-        const rep = el("button", "del", item.id === replaceId ? "Replacing this" : "Replace");
+        const rep = el("button", "del", item.id === replaceId ? T("Replacing this", "Byttes ut") : T("Replace", "Bytt ut"));
         rep.type = "button";
         rep.setAttribute("aria-pressed", String(item.id === replaceId));
         rep.onclick = () => { replaceId = replaceId === item.id ? 0 : item.id; renderMine(); };
         btns.append(rep);
       }
-      const del = el("button", "del", "Delete");
+      const del = el("button", "del", T("Delete", "Slett"));
       del.type = "button";
       del.onclick = () => deleteMine(item);
       btns.append(del);
@@ -1111,31 +1118,31 @@ input[type="password"] {
       wrap.append(b, btns);
       return wrap;
     }));
-    $("submit").textContent = full && replaceId ? "Replace selected drawing" : "Submit drawing";
+    $("submit").textContent = full && replaceId ? T("Replace selected drawing", "Bytt ut valgt tegning") : T("Submit drawing", "Send inn tegning");
     $("secretGroup").hidden = !mine.needSecret;
   }
 
   async function deleteMine(item) {
-    if (!confirm(`Delete “${item.name || "untitled"}” from the gallery? This can't be undone.`)) return;
+    if (!confirm(T(`Delete “${item.name || "untitled"}” from the gallery? This can't be undone.`, `Slette «${item.name || "uten navn"}» fra galleriet? Dette kan ikke angres.`))) return;
     try {
-      const res = await fetch(API, {
+      const res = await fetch(api(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "delete", id: item.id }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Couldn't delete it.");
-      shareStatus.textContent = `Deleted “${item.name || "untitled"}”.`;
+      if (!res.ok) throw new Error(body.error || T("Couldn't delete it.", "Kunne ikke slette den."));
+      shareStatus.textContent = T(`Deleted “${item.name || "untitled"}”.`, `Slettet «${item.name || "uten navn"}».`);
       loadMine();
       loadGallery(true);
     } catch (err) {
-      shareStatus.textContent = err.message || "Couldn't delete it.";
+      shareStatus.textContent = err.message || T("Couldn't delete it.", "Kunne ikke slette den.");
     }
   }
 
   async function loadMine() {
     try {
-      const res = await fetch(API + "?mine=1", { cache: "no-store" });
+      const res = await fetch(api({ mine: 1 }), { cache: "no-store" });
       const body = await res.json();
       if (res.ok) { mine = body; renderMine(); }
     } catch (e) {}
@@ -1145,24 +1152,24 @@ input[type="password"] {
     e.preventDefault();
     const secret = secretIn.value.trim();
     if (mine.needSecret && !secret) {
-      shareStatus.textContent = "Enter the secret word to submit.";
+      shareStatus.textContent = T("Enter the secret word to submit.", "Skriv inn det hemmelige ordet for å sende inn.");
       secretIn.focus();
       return;
     }
     if (!state.data.some(v => v)) {
-      shareStatus.textContent = "Draw something first.";
+      shareStatus.textContent = T("Draw something first.", "Tegn noe først.");
       return;
     }
     if (isFull() && !replaceId) {
-      shareStatus.textContent = `You already have ${mine.slots} drawings in the gallery. Press Replace on one of them first.`;
+      shareStatus.textContent = T(`You already have ${mine.slots} drawings in the gallery. Press Replace on one of them first.`, `Du har allerede ${mine.slots} tegninger i galleriet. Trykk Bytt ut på en av dem først.`);
       $("mineWrap").scrollIntoView({ block: "nearest" });
       return;
     }
     const btn = $("submit"), replacing = replaceId;
     btn.disabled = true;
-    shareStatus.textContent = "Submitting…";
+    shareStatus.textContent = T("Submitting…", "Sender inn …");
     try {
-      const res = await fetch(API, {
+      const res = await fetch(api(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1176,19 +1183,20 @@ input[type="password"] {
           try { localStorage.removeItem(SECRET_KEY); } catch (e) {}
         }
         if (res.status === 409) await loadMine();   // slots filled up meanwhile
-        throw new Error(body.error || "Submission failed.");
+        throw new Error(body.error || T("Submission failed.", "Innsendingen mislyktes."));
       }
       try {
         if (secret) localStorage.setItem(SECRET_KEY, secret);
         localStorage.setItem(AUTHOR_KEY, authorIn.value);
       } catch (e) {}
       replaceId = 0;
-      shareStatus.textContent = `Submitted as #${body.id}` + (replacing ? ", replacing your old one." : ". Thanks!") +
-        (body.writesLeft <= 5 ? ` ${body.writesLeft} upload${body.writesLeft === 1 ? "" : "s"} left.` : "");
+      shareStatus.textContent = T(`Submitted as #${body.id}`, `Sendt inn som #${body.id}`) +
+        (replacing ? T(", replacing your old one.", " i stedet for den gamle.") : T(". Thanks!", ". Takk!")) +
+        (body.writesLeft <= 5 ? T(` ${body.writesLeft} upload${body.writesLeft === 1 ? "" : "s"} left.`, ` ${body.writesLeft} opplasting${body.writesLeft === 1 ? "" : "er"} igjen.`) : "");
       loadMine();
       loadGallery(true);
     } catch (err) {
-      shareStatus.textContent = err.message || "Submission failed.";
+      shareStatus.textContent = err.message || T("Submission failed.", "Innsendingen mislyktes.");
     } finally {
       btn.disabled = false;
     }
@@ -1215,10 +1223,10 @@ input[type="password"] {
   // index.html#id=12 opens that drawing (used by the admin page).
   const deep = location.hash.match(/^#id=(\d+)$/);
   if (deep) {
-    fetch(API + "?id=" + deep[1])
+    fetch(api({ id: deep[1] }))
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(b => loadIntoEditor(b.item))
-      .catch(() => { $("editorStatus").textContent = "Couldn't find drawing #" + deep[1] + "."; });
+      .catch(() => { $("editorStatus").textContent = T("Couldn't find drawing #", "Fant ikke tegning #") + deep[1] + "."; });
   }
 })();
 </script>

@@ -7,13 +7,16 @@ $email  = trim((string)cfg('privacy_email'));
 $days   = (int)cfg('retention_days');
 $months = max(1, (int)round($days / 30.4));
 $keep   = $months >= 2 ? "about $months months" : "$days days";
+$keepNb = $months >= 2 ? "omtrent $months måneder" : "$days dager";
+// Both languages are on the page; lang.js picks one. Change them together.
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy · Lasersword editor</title>
+<title data-nb="Personvern · Lasersword editor">Privacy · Lasersword editor</title>
+<script src="lang.js"></script>
 <style>
 @font-face {
   font-family: "Jost"; font-style: normal; font-weight: 400 700; font-display: swap;
@@ -35,11 +38,14 @@ a { color: var(--accent); }
 .muted { color: var(--muted); }
 .todo { border: 1px solid var(--accent); background: var(--panel); border-radius: 8px; padding: 10px 14px; }
 code { font-size: 0.9em; }
+.top { display: flex; justify-content: space-between; gap: 16px; }
+:root[lang="nb"] [lang="en"], :root[lang="en"] [lang="nb"] { display: none; }
 </style>
 </head>
 <body>
 <main>
-  <p><a href="index.html">← Back to the editor</a></p>
+  <p class="top"><a href="index.html" data-nb="← Tilbake til editoren">← Back to the editor</a> <a data-lang-switch href="?lang=nb">Norsk</a></p>
+  <div lang="en">
   <h1>Privacy</h1>
   <p class="muted">What this gallery stores, why, and for how long.</p>
 
@@ -101,6 +107,72 @@ code { font-size: 0.9em; }
     <li>You can complain to the Norwegian Data Protection Authority,
       <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>.</li>
   </ul>
+  </div>
+
+  <div lang="nb">
+  <h1>Personvern</h1>
+  <p class="muted">Hva dette galleriet lagrer, hvorfor, og hvor lenge.</p>
+
+  <?php if ($name === '' || $email === ''): ?>
+    <p class="todo">Denne erklæringen er ikke ferdig: den ansvarlige og en e-postadresse for kontakt må fortsatt fylles inn.</p>
+  <?php endif; ?>
+
+  <h2>Hvem er ansvarlig</h2>
+  <p>
+    Dette galleriet drives av <?= $name !== '' ? h($name) : '<em>(ikke fylt inn ennå)</em>' ?>.
+    Kontakt: <?= $email !== '' ? '<a href="mailto:' . h($email) . '">' . h($email) . '</a>' : '<em>(ikke fylt inn ennå)</em>' ?>.
+  </p>
+
+  <h2>Hvis du bare ser deg rundt</h2>
+  <p>
+    Å tegne, bruke prøvesvingen, bla i galleriet og kopiere kode lagrer ingenting om deg
+    på dette nettstedet, og setter ingen informasjonskapsler. Her er det ingen reklame, analyse eller
+    sporing, og skriftene hentes fra dette nettstedet, ikke fra Google eller noen andre.
+  </p>
+  <p>
+    Som for alle nettsteder fører webhotellet (one.com) vanlige serverlogger, som inkluderer
+    IP-adresser, i en kort periode av hensyn til sikkerhet og drift. Det gjør de på våre vegne,
+    under en databehandleravtale.
+  </p>
+
+  <h2>Hvis du sender inn en tegning</h2>
+  <ul>
+    <li><strong>Tegningen, tittelen og kallenavnet ditt</strong> (hvis du oppgir et) vises
+      offentlig i galleriet. Bruk et kallenavn, ikke fullt navn.</li>
+    <li><strong>En informasjonskapsel</strong> kalt <code>povsword_id</code> med et tilfeldig tall lagres i
+      nettleseren din. Den lar nettstedet kjenne igjen tegningene dine, så du kan bytte dem ut eller slette dem,
+      og begrenser hvor mange opplastinger én nettleser kan gjøre. Den settes bare når du sender inn, er
+      strengt nødvendig for det, og utløper etter <?= h($keepNb) ?>.</li>
+    <li><strong>Omkodede (hashede) kopier</strong> av det tilfeldige tallet og av IP-adressen din
+      lagres sammen med tegningen, for å håndheve grensene og stoppe misbruk. Selve IP-adressen
+      lagres aldri av galleriet.</li>
+  </ul>
+
+  <h2>Hvorfor</h2>
+  <p>
+    Tegningen og kallenavnet publiseres fordi du valgte å sende dem inn (samtykke; du kan når som
+    helst trekke det tilbake ved å slette tegningen). Informasjonskapselen og de hashede verdiene
+    brukes til å håndheve opplastingsgrensene og hindre misbruk av galleriet (berettiget interesse).
+  </p>
+
+  <h2>Hvor lenge</h2>
+  <p>
+    Etter <?= h($keepNb) ?> slettes det hashede nettlesertallet og den hashede IP-adressen fra hver tegning,
+    så den ikke lenger kan knyttes til noen. Tegningen, tittelen og kallenavnet blir i galleriet
+    til du sletter dem eller arrangøren tar ned galleriet.
+  </p>
+
+  <h2>Rettighetene dine</h2>
+  <ul>
+    <li><strong>Slett tegningene dine selv:</strong> under «Dine tegninger» i editoren, i den samme
+      nettleseren som du sendte inn fra.</li>
+    <li>Ellers kan du sende oss en e-post med tegningens tittel eller nummer, så sletter vi den. Du kan også
+      spørre hva vi har lagret, få det rettet eller protestere mot bruken.</li>
+    <li>Du kan klage til
+      <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>.</li>
+  </ul>
+  </div>
 </main>
+<script>applyLang();</script>
 </body>
 </html>

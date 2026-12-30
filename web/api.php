@@ -4,6 +4,7 @@
 //   GET  api.php?before=ID&limit=N  older page
 //   GET  api.php?id=ID              one drawing      -> {item: {...}}
 //   GET  api.php?mine=1             your drawings    -> {items, slots, writesLeft, needSecret}
+//   Add lang=nb to any of them for error messages in Norwegian.
 //   POST api.php  {name, author, data, replace?, secret?}
 //                                   -> {id, used, slots, writesLeft}
 //   POST api.php  {action: "delete", id}   delete one of your drawings -> {ok}
@@ -71,7 +72,7 @@ try {
       $st = db()->prepare('SELECT * FROM drawings WHERE id = ?');
       $st->execute([(int)$_GET['id']]);
       $row = $st->fetch();
-      if (!$row) reply(404, ['error' => 'Drawing not found.']);
+      if (!$row) reply(404, ['error' => tr('Drawing not found.', 'Fant ikke tegningen.')]);
       reply(200, ['item' => public_item($row)]);
     }
 
@@ -99,13 +100,13 @@ try {
 
   if ($method === 'POST') {
     $in = json_decode((string)file_get_contents('php://input', false, null, 0, 65536), true);
-    if (!is_array($in)) reply(400, ['error' => 'Bad request.']);
+    if (!is_array($in)) reply(400, ['error' => tr('Bad request.', 'Ugyldig forespørsel.')]);
     purge_old();
 
     if (isset($in['action']) && $in['action'] === 'delete') {
       $st = db()->prepare("DELETE FROM drawings WHERE id = ? AND owner = ? AND owner != ''");
       $st->execute([isset($in['id']) ? (int)$in['id'] : 0, browser_key()]);
-      if (!$st->rowCount()) reply(404, ['error' => "That isn't one of your drawings."]);
+      if (!$st->rowCount()) reply(404, ['error' => tr("That isn't one of your drawings.", 'Det er ikke en av dine tegninger.')]);
       reply(200, ['ok' => true]);
     }
 
@@ -114,7 +115,7 @@ try {
       $secret = isset($in['secret']) && is_string($in['secret']) ? trim($in['secret']) : '';
       if (!hash_equals(strtolower($wanted), strtolower($secret))) {
         usleep(500000);   // slow down guessing
-        reply(403, ['error' => 'Wrong secret word.']);
+        reply(403, ['error' => tr('Wrong secret word.', 'Feil hemmelig ord.')]);
       }
     }
 
@@ -122,8 +123,8 @@ try {
     $author  = clean_text(isset($in['author']) ? $in['author'] : '', 40);
     $data    = clean_data(isset($in['data']) ? $in['data'] : null);
     $replace = isset($in['replace']) ? (int)$in['replace'] : 0;
-    if ($name === null || $author === null || $data === null) reply(400, ['error' => 'Invalid drawing.']);
-    if (!array_filter($data)) reply(400, ['error' => 'Draw something first.']);
+    if ($name === null || $author === null || $data === null) reply(400, ['error' => tr('Invalid drawing.', 'Ugyldig tegning.')]);
+    if (!array_filter($data)) reply(400, ['error' => tr('Draw something first.', 'Tegn noe først.')]);
     if ($name === '') $name = 'untitled';
 
     $pdo = db();
@@ -137,15 +138,15 @@ try {
 
       $error = null;
       if (uploads($pdo, $browser) >= $maxB) {
-        $error = [429, ['error' => "You've used all $maxB uploads from this browser. Thanks for all the drawings!"]];
+        $error = [429, ['error' => tr("You've used all $maxB uploads from this browser. Thanks for all the drawings!", "Du har brukt alle de $maxB opplastingene fra denne nettleseren. Takk for alle tegningene!")]];
       } elseif (uploads($pdo, $network) >= $maxIp) {
-        $error = [429, ['error' => 'This network has used up its uploads. Thanks for all the drawings!']];
+        $error = [429, ['error' => tr('This network has used up its uploads. Thanks for all the drawings!', 'Dette nettverket har brukt opp opplastingene sine. Takk for alle tegningene!')]];
       } elseif ($replace && !in_array($replace, $mineIds, true)) {
-        $error = [403, ['error' => 'You can only replace your own drawings.']];
+        $error = [403, ['error' => tr('You can only replace your own drawings.', 'Du kan bare bytte ut dine egne tegninger.')]];
       } elseif (!$replace && count($mine) >= $slots) {
-        $error = [409, ['error' => "You already have $slots drawings in the gallery. Pick one to replace.", 'full' => true]];
+        $error = [409, ['error' => tr("You already have $slots drawings in the gallery. Pick one to replace.", "Du har allerede $slots tegninger i galleriet. Velg en du vil bytte ut."), 'full' => true]];
       } elseif (!$replace && $total >= (int)cfg('max_total')) {
-        $error = [503, ['error' => 'The gallery is full right now.']];
+        $error = [503, ['error' => tr('The gallery is full right now.', 'Galleriet er fullt akkurat nå.')]];
       } else {
         // A replacement gets a new id, so it shows up first in the gallery again.
         if ($replace) $pdo->prepare('DELETE FROM drawings WHERE id = ?')->execute([$replace]);
@@ -171,8 +172,8 @@ try {
   }
 
   header('Allow: GET, POST');
-  reply(405, ['error' => 'Method not allowed.']);
+  reply(405, ['error' => tr('Method not allowed.', 'Metoden er ikke tillatt.')]);
 } catch (Throwable $e) {
   error_log('povsword api: ' . $e->getMessage());
-  reply(500, ['error' => 'Server error. Try again later.']);
+  reply(500, ['error' => tr('Server error. Try again later.', 'Feil på serveren. Prøv igjen senere.')]);
 }
